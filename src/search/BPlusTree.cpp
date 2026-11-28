@@ -83,9 +83,35 @@ BNode* BPlusTree::findLeaf(const string& token) const {
     return node;
 }
 
+// the WordIndex function pointers: each casts context back to the tree
+static void indexAdd(void* tree, const string& token, int file, int line) {
+    ((BPlusTree*)tree)->addPosting(token, file, line);
+}
+
+static void indexRemove(void* tree, const string& token, int file, int line) {
+    ((BPlusTree*)tree)->removePosting(token, file, line);
+}
+
+static const DynArray<SearchPosting>* indexFind(void* tree, const string& token) {
+    return ((BPlusTree*)tree)->find(token);
+}
+
+static void indexScan(void* tree, const string& prefix, PostingListFn fn, void* context) {
+    ((BPlusTree*)tree)->scanPrefix(prefix, fn, context);
+}
+
 BPlusTree::BPlusTree() {
     root = newNode(true);  // an empty tree is one empty leaf
     keys = 0;
+    view.context = this;
+    view.addPostingFn = indexAdd;
+    view.removePostingFn = indexRemove;
+    view.findFn = indexFind;
+    view.scanPrefixFn = indexScan;
+}
+
+WordIndex& BPlusTree::asWordIndex() {
+    return view;
 }
 
 BPlusTree::~BPlusTree() {

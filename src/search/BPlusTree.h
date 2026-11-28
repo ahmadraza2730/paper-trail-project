@@ -8,7 +8,8 @@
 //
 // Maps every token to its posting list: the sorted (FileID, LineID) pairs of
 // the saved lines that contain it. Search uses it through the WordIndex
-// interface in Search.h, so nothing in search depends on how the tree works.
+// struct in Search.h (function pointers, no virtual functions; see
+// asWordIndex), so nothing in search depends on how the tree works.
 //
 // Layout:
 //   - Internal nodes hold only separator keys and child pointers. They guide
@@ -39,9 +40,10 @@ struct BNode {
     BNode* next;                                    // leaves only: the next leaf to the right
 };
 
-class BPlusTree : public WordIndex {
+class BPlusTree {
 private:
     BNode* root;
+    WordIndex view;  // function pointers back into this tree, for search
     int keys;  // number of distinct tokens
 
     // nodes
@@ -77,11 +79,14 @@ public:
     BPlusTree(const BPlusTree&) = delete;
     BPlusTree& operator=(const BPlusTree&) = delete;
 
-    // WordIndex
-    void addPosting(const std::string& token, int file, int line) override;
-    void removePosting(const std::string& token, int file, int line) override;
-    const DynArray<SearchPosting>* find(const std::string& token) const override;
-    void scanPrefix(const std::string& prefix, PostingListFn fn, void* context) const override;
+    // what search needs (Search.h)
+    void addPosting(const std::string& token, int file, int line);
+    void removePosting(const std::string& token, int file, int line);
+    const DynArray<SearchPosting>* find(const std::string& token) const;
+    void scanPrefix(const std::string& prefix, PostingListFn fn, void* context) const;
+
+    // This tree as a WordIndex, to pass to runSearch and the index helpers.
+    WordIndex& asWordIndex();
 
     // for tests and the demo
     int keyCount() const;

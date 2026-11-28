@@ -199,16 +199,16 @@ static void testPrefixScan() {
 // the index helpers in Search.cpp, now on the real tree
 static void testWithSearchHelpers() {
     BPlusTree tree;
-    indexInsertLine(tree, 1, 1, "Honey and oats, honey!");
-    indexInsertLine(tree, 2, 1, "oats only");
+    indexInsertLine(tree.asWordIndex(), 1, 1, "Honey and oats, honey!");
+    indexInsertLine(tree.asWordIndex(), 2, 1, "oats only");
     checkText(postingsText(tree, "honey"), "(1,1)", "repeated word in one line is one posting");
     checkText(postingsText(tree, "oats"), "(1,1) (2,1)", "word in two documents");
 
-    indexEditLine(tree, 1, 1, "Honey and oats, honey!", "milk and oats");
+    indexEditLine(tree.asWordIndex(), 1, 1, "Honey and oats, honey!", "milk and oats");
     checkText(postingsText(tree, "honey"), "none", "edit drops a word");
     checkText(postingsText(tree, "milk"), "(1,1)", "edit adds a word");
 
-    indexDeleteLine(tree, 2, 1, "oats only");
+    indexDeleteLine(tree.asWordIndex(), 2, 1, "oats only");
     checkText(postingsText(tree, "oats"), "(1,1)", "delete drops the line");
     checkText(postingsText(tree, "only"), "none", "delete drops a word only that line had");
     checkValid(tree, "after the search helpers");
