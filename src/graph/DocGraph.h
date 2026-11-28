@@ -28,33 +28,46 @@
 //      on the embed graph so an embed cycle can never be created. show uses
 //      printEmbeds to expand embed lines.
 //
-// The graphs do not own the documents. They talk to them through the small
-// interface below, so the document and explorer code plug in without the
-// graph code changing.
+// The graphs do not own the documents. They reach them through the struct
+// below: plain function pointers plus a context pointer (no virtual
+// functions). The engine fills it in once, pointing context at whatever
+// object holds the explorer and the documents, so that code plugs in
+// without the graph code changing.
 
 // What the graphs need from the explorer and the documents.
-class GraphDocuments {
-public:
-    virtual ~GraphDocuments() {}
+struct GraphDocuments {
+    void* context;  // passed back as the first argument of every function
 
     // Live documents (not in the bin), in FileID order.
-    virtual int liveCount() const = 0;
-    virtual int liveFileId(int i) const = 0;
+    int (*liveCountFn)(void* context);
+    int (*liveFileIdFn)(void* context, int i);
 
     // Path table lookup: the FileID of the live document at this absolute
     // path, or -1 if there is none.
-    virtual int findLive(const std::string& path) const = 0;
+    int (*findLiveFn)(void* context, const std::string& path);
 
     // Absolute path of a document, such as /food/menu.txt or /notes.txt.
-    virtual std::string path(int file) const = 0;
+    std::string (*pathFn)(void* context, int file);
 
-    // Saved text (the head commit), used to rescan a document.
-    virtual int savedLineCount(int file) const = 0;
-    virtual std::string savedLine(int file, int i) const = 0;
+    // Saved text (the head commit), used to rescan a document. i is 0-based.
+    int (*savedLineCountFn)(void* context, int file);
+    std::string (*savedLineFn)(void* context, int file, int i);
 
     // Working text, used by show to expand embeds. i is 0-based.
-    virtual int workingLineCount(int file) const = 0;
-    virtual void workingLine(int file, int i, std::string& author, std::string& text) const = 0;
+    int (*workingLineCountFn)(void* context, int file);
+    void (*workingLineFn)(void* context, int file, int i, std::string& author, std::string& text);
+
+    // Short calls so the graph code reads docs.findLive(path).
+    int liveCount() const { return liveCountFn(context); }
+    int liveFileId(int i) const { return liveFileIdFn(context, i); }
+    int findLive(const std::string& p) const { return findLiveFn(context, p); }
+    std::string path(int file) const { return pathFn(context, file); }
+    int savedLineCount(int file) const { return savedLineCountFn(context, file); }
+    std::string savedLine(int file, int i) const { return savedLineFn(context, file, i); }
+    int workingLineCount(int file) const { return workingLineCountFn(context, file); }
+    void workingLine(int file, int i, std::string& author, std::string& text) const {
+        workingLineFn(context, file, i, author, text);
+    }
 };
 
 // ---------- markup ----------

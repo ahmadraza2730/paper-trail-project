@@ -49,12 +49,23 @@ struct FakeDoc {
     DynArray<string> workTexts;
 };
 
-class FakeDocs : public GraphDocuments {
+class FakeDocs;
+static GraphDocuments makeView(FakeDocs* fake);
+
+class FakeDocs {
 private:
     DynArray<FakeDoc*> docs;  // FileID order
+    GraphDocuments view;      // function pointers that call back into this object
 
 public:
-    FakeDocs() {}
+    FakeDocs() {
+        view = makeView(this);
+    }
+
+    // lets a FakeDocs be passed wherever the graphs take a GraphDocuments
+    operator const GraphDocuments&() const {
+        return view;
+    }
     ~FakeDocs() {
         for (int i = 0; i < docs.size(); i++) {
             delete docs.get(i);
@@ -81,7 +92,7 @@ public:
         return *d;
     }
 
-    int liveCount() const override {
+    int liveCount() const {
         int n = 0;
         for (int i = 0; i < docs.size(); i++) {
             if (docs.get(i)->live) {
@@ -91,7 +102,7 @@ public:
         return n;
     }
 
-    int liveFileId(int i) const override {
+    int liveFileId(int i) const {
         for (int d = 0; d < docs.size(); d++) {
             if (docs.get(d)->live) {
                 if (i == 0) {
@@ -103,7 +114,7 @@ public:
         return -1;
     }
 
-    int findLive(const string& path) const override {
+    int findLive(const string& path) const {
         for (int i = 0; i < docs.size(); i++) {
             if (docs.get(i)->live && docs.get(i)->path == path) {
                 return docs.get(i)->id;
@@ -112,27 +123,53 @@ public:
         return -1;
     }
 
-    string path(int file) const override {
+    string path(int file) const {
         return byId(file)->path;
     }
 
-    int savedLineCount(int file) const override {
+    int savedLineCount(int file) const {
         return byId(file)->saved.size();
     }
 
-    string savedLine(int file, int i) const override {
+    string savedLine(int file, int i) const {
         return byId(file)->saved.get(i);
     }
 
-    int workingLineCount(int file) const override {
+    int workingLineCount(int file) const {
         return byId(file)->workTexts.size();
     }
 
-    void workingLine(int file, int i, string& author, string& text) const override {
+    void workingLine(int file, int i, string& author, string& text) const {
         author = byId(file)->workAuthors.get(i);
         text = byId(file)->workTexts.get(i);
     }
 };
+
+// the function pointers: each casts context back to the FakeDocs
+static int fakeLiveCount(void* c) { return ((FakeDocs*)c)->liveCount(); }
+static int fakeLiveFileId(void* c, int i) { return ((FakeDocs*)c)->liveFileId(i); }
+static int fakeFindLive(void* c, const string& p) { return ((FakeDocs*)c)->findLive(p); }
+static string fakePath(void* c, int f) { return ((FakeDocs*)c)->path(f); }
+static int fakeSavedLineCount(void* c, int f) { return ((FakeDocs*)c)->savedLineCount(f); }
+static string fakeSavedLine(void* c, int f, int i) { return ((FakeDocs*)c)->savedLine(f, i); }
+static int fakeWorkingLineCount(void* c, int f) { return ((FakeDocs*)c)->workingLineCount(f); }
+static void fakeWorkingLine(void* c, int f, int i, string& a, string& t) {
+    ((FakeDocs*)c)->workingLine(f, i, a, t);
+}
+
+static GraphDocuments makeView(FakeDocs* fake) {
+    GraphDocuments view;
+    view.context = fake;
+    view.liveCountFn = fakeLiveCount;
+    view.liveFileIdFn = fakeLiveFileId;
+    view.findLiveFn = fakeFindLive;
+    view.pathFn = fakePath;
+    view.savedLineCountFn = fakeSavedLineCount;
+    view.savedLineFn = fakeSavedLine;
+    view.workingLineCountFn = fakeWorkingLineCount;
+    view.workingLineFn = fakeWorkingLine;
+    return view;
+}
 
 // ---------- helpers that play the part of the explorer and document code ----------
 
