@@ -42,7 +42,10 @@ static void checkText(const string& got, const string& expected, const string& w
 
 // ---------- stand-in for the B+ tree ----------
 
-class FakeIndex : public WordIndex {
+class FakeIndex;
+static WordIndex makeIndexView(FakeIndex* fake);
+
+class FakeIndex {
 private:
     DynArray<string> keys;                    // sorted
     DynArray<DynArray<SearchPosting>*> lists; // lists.get(i) belongs to keys.get(i)
@@ -59,7 +62,16 @@ private:
 public:
     mutable int lookups = 0;
 
-    FakeIndex() {}
+    WordIndex view;  // function pointers that call back into this object
+
+    FakeIndex() {
+        view = makeIndexView(this);
+    }
+
+    // lets a FakeIndex be passed wherever search takes a WordIndex
+    operator WordIndex&() {
+        return view;
+    }
     ~FakeIndex() {
         for (int i = 0; i < lists.size(); i++) {
             delete lists.get(i);
@@ -68,7 +80,7 @@ public:
     FakeIndex(const FakeIndex&) = delete;
     FakeIndex& operator=(const FakeIndex&) = delete;
 
-    void addPosting(const string& token, int file, int line) override {
+    void addPosting(const string& token, int file, int line) {
         int k = lowerBound(token);
         if (k == keys.size() || keys.get(k) != token) {
             //new key: shift the later keys right by one
@@ -98,7 +110,7 @@ public:
         list.set(p, added);
     }
 
-    void removePosting(const string& token, int file, int line) override {
+    void removePosting(const string& token, int file, int line) {
         int k = lowerBound(token);
         if (k == keys.size() || keys.get(k) != token) {
             return;
@@ -124,7 +136,7 @@ public:
         }
     }
 
-    const DynArray<SearchPosting>* find(const string& token) const override {
+    const DynArray<SearchPosting>* find(const string& token) const {
         lookups++;
         int k = lowerBound(token);
         if (k == keys.size() || keys.get(k) != token) {
@@ -133,7 +145,7 @@ public:
         return lists.get(k);
     }
 
-    void scanPrefix(const string& prefix, PostingListFn fn, void* context) const override {
+    void scanPrefix(const string& prefix, PostingListFn fn, void* context) const {
         for (int k = lowerBound(prefix); k < keys.size(); k++) {
             if (keys.get(k).compare(0, prefix.length(), prefix) != 0) {
                 break;
@@ -165,6 +177,26 @@ public:
     }
 };
 
+// the function pointers: each casts context back to the FakeIndex
+static void fakeAdd(void* c, const string& t, int f, int l) { ((FakeIndex*)c)->addPosting(t, f, l); }
+static void fakeRemove(void* c, const string& t, int f, int l) { ((FakeIndex*)c)->removePosting(t, f, l); }
+static const DynArray<SearchPosting>* fakeFind(void* c, const string& t) {
+    return ((FakeIndex*)c)->find(t);
+}
+static void fakeScan(void* c, const string& p, PostingListFn fn, void* fc) {
+    ((FakeIndex*)c)->scanPrefix(p, fn, fc);
+}
+
+static WordIndex makeIndexView(FakeIndex* fake) {
+    WordIndex view;
+    view.context = fake;
+    view.addPostingFn = fakeAdd;
+    view.removePostingFn = fakeRemove;
+    view.findFn = fakeFind;
+    view.scanPrefixFn = fakeScan;
+    return view;
+}
+
 // ---------- stand-in for documents and their head commits ----------
 
 struct FakeDoc {
@@ -177,7 +209,10 @@ struct FakeDoc {
     BloomFilter* head;        // owned by FakeDocs
 };
 
-class FakeDocs : public SearchDocuments {
+class FakeDocs;
+static SearchDocuments makeDocsView(FakeDocs* fake);
+
+class FakeDocs {
 private:
     DynArray<FakeDoc*> docs;  // FileID order
     DynArray<BloomFilter*> filters;
@@ -192,7 +227,16 @@ private:
     }
 
 public:
-    FakeDocs() {}
+    SearchDocuments view;  // function pointers that call back into this object
+
+    FakeDocs() {
+        view = makeDocsView(this);
+    }
+
+    // lets a FakeDocs be passed wherever search takes a SearchDocuments
+    operator const SearchDocuments&() const {
+        return view;
+    }
     ~FakeDocs() {
         for (int i = 0; i < docs.size(); i++) {
             delete docs.get(i);
@@ -225,7 +269,7 @@ public:
         return f;
     }
 
-    int liveCount() const override {
+    int liveCount() const {
         int n = 0;
         for (int i = 0; i < docs.size(); i++) {
             if (docs.get(i)->live) {
@@ -235,7 +279,7 @@ public:
         return n;
     }
 
-    int liveFileId(int i) const override {
+    int liveFileId(int i) const {
         for (int d = 0; d < docs.size(); d++) {
             if (docs.get(d)->live) {
                 if (i == 0) {
@@ -247,15 +291,15 @@ public:
         return -1;
     }
 
-    const BloomFilter* headFilter(int file) const override {
+    const BloomFilter* headFilter(int file) const {
         return byId(file)->head;
     }
 
-    string name(int file) const override {
+    string name(int file) const {
         return byId(file)->name;
     }
 
-    bool workingLine(int file, int line, int& number, string& author, string& text) const override {
+    bool workingLine(int file, int line, int& number, string& author, string& text) const {
         const FakeDoc* d = byId(file);
         for (int i = 0; i < d->lineIds.size(); i++) {
             if (d->lineIds.get(i) == line) {
@@ -268,6 +312,26 @@ public:
         return false;
     }
 };
+
+// the function pointers: each casts context back to the FakeDocs
+static int fakeLiveCount(void* c) { return ((FakeDocs*)c)->liveCount(); }
+static int fakeLiveFileId(void* c, int i) { return ((FakeDocs*)c)->liveFileId(i); }
+static const BloomFilter* fakeHeadFilter(void* c, int f) { return ((FakeDocs*)c)->headFilter(f); }
+static string fakeName(void* c, int f) { return ((FakeDocs*)c)->name(f); }
+static bool fakeWorkingLine(void* c, int f, int l, int& n, string& a, string& t) {
+    return ((FakeDocs*)c)->workingLine(f, l, n, a, t);
+}
+
+static SearchDocuments makeDocsView(FakeDocs* fake) {
+    SearchDocuments view;
+    view.context = fake;
+    view.liveCountFn = fakeLiveCount;
+    view.liveFileIdFn = fakeLiveFileId;
+    view.headFilterFn = fakeHeadFilter;
+    view.nameFn = fakeName;
+    view.workingLineFn = fakeWorkingLine;
+    return view;
+}
 
 // ---------- helpers that play the part of the document code ----------
 
