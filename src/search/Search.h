@@ -23,7 +23,7 @@
 //      delete) is skipped.
 //
 // Search does not own the index or the documents. It talks to them through
-// the two small interfaces below, so the B+ tree and the document / commit
+// the two small structs below, so the B+ tree and the document / commit
 // code plug in without search changing.
 
 // One (FileID, LineID) pair. Lists are sorted by file, then line.
@@ -35,44 +35,71 @@ struct SearchPosting {
 // Called once per key during a prefix scan, in leaf (alphabetical) order.
 typedef void (*PostingListFn)(const DynArray<SearchPosting>& postings, void* context);
 
+// The two structs below are how search reaches the index and the documents.
+// They use no virtual functions: each is a plain struct of function pointers
+// plus a context pointer that is passed back as the first argument. The B+
+// tree and the document code fill one in, pointing context at themselves.
+// The short inline wrappers let search write index.find(word) as usual.
+
 // What search needs from the B+ tree index.
-class WordIndex {
-public:
-    virtual ~WordIndex() {}
+struct WordIndex {
+    void* context;
 
     // Adds (file, line) to token's list, keeping it sorted. Adding a pair
     // that is already there does nothing.
-    virtual void addPosting(const std::string& token, int file, int line) = 0;
+    void (*addPostingFn)(void* context, const std::string& token, int file, int line);
 
     // Removes (file, line) from token's list. The key goes when its list empties.
-    virtual void removePosting(const std::string& token, int file, int line) = 0;
+    void (*removePostingFn)(void* context, const std::string& token, int file, int line);
 
     // The sorted posting list of exactly this token, or nullptr if absent.
-    virtual const DynArray<SearchPosting>* find(const std::string& token) const = 0;
+    const DynArray<SearchPosting>* (*findFn)(void* context, const std::string& token);
 
     // Leaf range scan: calls fn for every key that starts with prefix.
-    virtual void scanPrefix(const std::string& prefix, PostingListFn fn, void* context) const = 0;
+    void (*scanPrefixFn)(void* context, const std::string& prefix, PostingListFn fn,
+                         void* fnContext);
+
+    void addPosting(const std::string& token, int file, int line) const {
+        addPostingFn(context, token, file, line);
+    }
+    void removePosting(const std::string& token, int file, int line) const {
+        removePostingFn(context, token, file, line);
+    }
+    const DynArray<SearchPosting>* find(const std::string& token) const {
+        return findFn(context, token);
+    }
+    void scanPrefix(const std::string& prefix, PostingListFn fn, void* fnContext) const {
+        scanPrefixFn(context, prefix, fn, fnContext);
+    }
 };
 
 // What search needs from the documents and their commits.
-class SearchDocuments {
-public:
-    virtual ~SearchDocuments() {}
+struct SearchDocuments {
+    void* context;
 
     // Live documents (not in the bin), in FileID order.
-    virtual int liveCount() const = 0;
-    virtual int liveFileId(int i) const = 0;
+    int (*liveCountFn)(void* context);
+    int (*liveFileIdFn)(void* context, int i);
 
     // Bloom filter of the document's head commit. nullptr counts as "maybe".
-    virtual const BloomFilter* headFilter(int file) const = 0;
+    const BloomFilter* (*headFilterFn)(void* context, int file);
 
-    virtual std::string name(int file) const = 0;
+    std::string (*nameFn)(void* context, int file);
 
     // Looks a line up in the working text. Returns false if the line is not
     // there (for example a staged delete); otherwise sets its current line
     // number (rank), author and text.
-    virtual bool workingLine(int file, int line, int& number, std::string& author,
-                             std::string& text) const = 0;
+    bool (*workingLineFn)(void* context, int file, int line, int& number, std::string& author,
+                          std::string& text);
+
+    int liveCount() const { return liveCountFn(context); }
+    int liveFileId(int i) const { return liveFileIdFn(context, i); }
+    const BloomFilter* headFilter(int file) const { return headFilterFn(context, file); }
+    std::string name(int file) const { return nameFn(context, file); }
+    bool workingLine(int file, int line, int& number, std::string& author,
+                     std::string& text) const {
+        return workingLineFn(context, file, line, number, author, text);
+    }
 };
 
 // Keeping the index current (Section 5.7.1). Call these for each saved op.
