@@ -34,6 +34,7 @@ struct Commit {
     int id;                 // 3 means "c3"
     int fileId;             // the document that made it (for a fork, the source)
     int tick;               // console tick when it was made
+    int depth;              // 0 for a root, else 1 + the larger parent depth
     Commit* parents[2];     // parents[0] = first parent; nullptr if absent
     int parentCount;        // 0 = root, 1 = save, 2 = merge
     DynArray<Op> ops;       // changes from parents[0]

@@ -1,0 +1,110 @@
+root $ mkdir food
+root $ cd food
+root > food $ new menu.txt
+created menu.txt (F1)
+root > food $ new starters.txt
+created starters.txt (F2)
+root > food $ new sauces.txt
+created sauces.txt (F3)
+root > food $ new notes.txt
+created notes.txt (F4)
+root > food $ open sauces.txt
+root > food > sauces.txt $ as carol add "Mint chutney."
+staged InsertLine(L1)
+root > food > sauces.txt $ save
+saved c5 (1 op)
+root > food > sauces.txt $ open starters.txt
+root > food > starters.txt $ as bob add "Soup of the day."
+staged InsertLine(L2)
+root > food > starters.txt $ as bob embed sauces.txt
+staged InsertLine(L3)
+root > food > starters.txt $ save
+saved c6 (2 ops)
+root > food > starters.txt $ open menu.txt
+root > food > menu.txt $ as alice add "Today's menu: see [[notes.txt]] and [[ghost.txt]]"
+staged InsertLine(L4)
+root > food > menu.txt $ as alice embed starters.txt
+staged InsertLine(L5)
+root > food > menu.txt $ save
+saved c7 (2 ops)
+root > food > menu.txt $ show
+1 [alice] Today's menu: see [[notes.txt]] and [[ghost.txt]]
+2 [alice] {{embed:starters.txt}}
+    [bob] Soup of the day.
+    [bob] {{embed:sauces.txt}}
+        [carol] Mint chutney.
+menu.txt | head c7 | 2 lines | staged 0 | links out 1 | backlinks 0 | blocked 0
+root > food > menu.txt $ open sauces.txt
+root > food > sauces.txt $ as carol embed menu.txt
+error: embed rejected, it would create a cycle
+  menu.txt -> starters.txt -> sauces.txt -> menu.txt
+root > food > sauces.txt $ as carol add "{{embed:menu.txt}}"
+staged InsertLine(L6)
+root > food > sauces.txt $ save
+error: save rejected, it would create an embed cycle
+  menu.txt -> starters.txt -> sauces.txt -> menu.txt
+root > food > sauces.txt $ discard
+discarded 1 staged op
+root > food > sauces.txt $ open notes.txt
+root > food > notes.txt $ backlinks
+menu.txt
+root > food > notes.txt $ related 2
+root > food > notes.txt $ broken
+menu.txt -> ghost.txt (link)
+root > food > notes.txt $ orphans
+menu.txt
+starters.txt
+sauces.txt
+root > food > notes.txt $ new ghost.txt
+created ghost.txt (F5)
+root > food > notes.txt $ broken
+root > food > notes.txt $ block spam
+blocked spam
+root > food > notes.txt $ as bob add "Buy SPAM, eggs and milk."
+staged InsertLine(L7)
+warning: line 1 contains blocked word "spam"
+root > food > notes.txt $ show
+1 [bob] Buy SPAM, eggs and milk.
+notes.txt | head c4 | 1 line | staged 1 | links out 0 | backlinks 1 | blocked 1
+root > food > notes.txt $ save
+saved c9 (1 op)
+root > food > notes.txt $ rm notes.txt
+moved notes.txt to the recycle bin as item 1
+root > food $ open menu.txt
+root > food > menu.txt $ broken
+menu.txt -> notes.txt (link)
+root > food > menu.txt $ rm menu.txt
+moved menu.txt to the recycle bin as item 2
+root > food $ restore 2
+restored /food/menu.txt
+root > food $ broken
+menu.txt -> notes.txt (link)
+root > food $ search spam
+no matches
+root > food $ rm notes.txt
+error: notes.txt does not exist
+root > food $ emptybin
+emptied the bin: 1 item deleted permanently, 1 document freed
+root > food $ search spam
+no matches
+root > food $ bin
+the bin is empty
+root > food $ open menu.txt
+root > food > menu.txt $ as bob-1 add "x"
+error: invalid author "bob-1"
+root > food > menu.txt $ as bob edit 9 "x"
+error: line 9 does not exist (the document has 2 lines)
+root > food > menu.txt $ as bob insert 9 "x"
+error: cannot insert at line 9 (the document has 2 lines; use 1 to 3)
+root > food > menu.txt $ show
+1 [alice] Today's menu: see [[notes.txt]] and [[ghost.txt]]
+2 [alice] {{embed:starters.txt}}
+    [bob] Soup of the day.
+    [bob] {{embed:sauces.txt}}
+        [carol] Mint chutney.
+menu.txt | head c7 | 2 lines | staged 0 | links out 1 | backlinks 0 | blocked 0
+root > food > menu.txt $ log
+c7 t=17 depth 1 ops 2 authors alice
+c1 t=3 depth 0 root
+root > food > menu.txt $ view c99
+error: c99 is not in the first-parent history of menu.txt

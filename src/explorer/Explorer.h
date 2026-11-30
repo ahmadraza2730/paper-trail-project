@@ -55,4 +55,18 @@ public:
     void showBin();
     bool restore(const std::string& number);
     void emptyBin();
+
+    // ---------- used by the engine (documents, history, search, graphs) ----------
+    Node* openDocument() const;
+    Node* currentFolder() const;
+    // A live node by absolute path, or nullptr.
+    Node* findPath(const std::string& path);
+    // Like newFile but prints nothing. nullptr (after printing the error) on failure.
+    Node* createDocument(const std::string& name, int tick);
+    // Every document in node's subtree (node itself if it is a document).
+    void collectDocuments(Node* node, DynArray<Node*>& out);
+    // Live documents (not in the bin), in FileID order.
+    void liveDocuments(DynArray<Node*>& out);
+    // Documents in the recycle bin.
+    void binDocuments(DynArray<Node*>& out);
 };

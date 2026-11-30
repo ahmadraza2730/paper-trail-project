@@ -193,20 +193,66 @@ bool Explorer::mkdir(const string& name) {
 }
 
 bool Explorer::newFile(const string& name, int tick) {
+    Node* node = createDocument(name, tick);
+    if (node == nullptr) {
+        return false;
+    }
+    cout << "created " << name << " (F" << node->fileId << ")" << endl;
+    return true;
+}
+
+Node* Explorer::createDocument(const string& name, int tick) {
     if (documentCount == 50) {
         cout << "error: limit of 50 documents reached" << endl;
-        return false;
+        return nullptr;
     }
     Node* node = addNode(name, false);
     if (node == nullptr) {
-        return false;
+        return nullptr;
     }
     node->fileId = nextFileId;
     node->modified = tick;
     nextFileId++;
     documentCount++;
-    cout << "created " << name << " (F" << node->fileId << ")" << endl;
-    return true;
+    return node;
+}
+
+Node* Explorer::openDocument() const {
+    return openDoc;
+}
+
+Node* Explorer::currentFolder() const {
+    return current;
+}
+
+Node* Explorer::findPath(const string& path) {
+    if (!paths.contains(path)) {
+        return nullptr;
+    }
+    return paths.get(path);
+}
+
+void Explorer::collectDocuments(Node* node, DynArray<Node*>& out) {
+    if (!node->isFolder) {
+        out.add(node);
+        return;
+    }
+    for (int i = 0; i < node->children.size(); i++) {
+        collectDocuments(node->children.get(i), out);
+    }
+}
+
+static bool lowerFileId(Node* const& a, Node* const& b) {
+    return a->fileId < b->fileId;
+}
+
+void Explorer::liveDocuments(DynArray<Node*>& out) {
+    collectDocuments(root, out);
+    insertionSort(out, lowerFileId);
+}
+
+void Explorer::binDocuments(DynArray<Node*>& out) {
+    collectDocuments(bin, out);
 }
 
 bool Explorer::star(const string& name, bool on) {

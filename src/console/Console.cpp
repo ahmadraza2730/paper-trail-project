@@ -131,9 +131,11 @@ static bool isBlank(const string& line) {
     return true;
 }
 
-Console::Console() {
+Console::Console() : engine(explorer, blocklist) {
     running = true;
     ticks = 0;
+    input = &cin;
+    echoAnswers = false;
 }
 
 string Console::prompt() {
@@ -223,7 +225,7 @@ void Console::handle(const string& line) {
         explorer.mkdir(words.get(1));
     }
     else if (command == "new") {
-        explorer.newFile(words.get(1), ticks);
+        engine.newDocument(words.get(1), ticks);
     }
     else if (command == "star") {
         explorer.star(words.get(1), true);
@@ -249,16 +251,87 @@ void Console::handle(const string& line) {
         explorer.open(words.get(1));
     }
     else if (command == "rm") {
-        explorer.rm(words.get(1));
+        engine.rm(words.get(1));
     }
     else if (command == "bin") {
         explorer.showBin();
     }
     else if (command == "restore") {
-        explorer.restore(words.get(1));
+        engine.restore(words.get(1));
     }
     else if (command == "emptybin") {
-        explorer.emptyBin();
+        engine.emptyBin();
+    }
+    //---------- editing: as <author> <action> ... ----------
+    else if (command == "as") {
+        string author = words.get(1);
+        string action = words.get(2);
+        if (action == "add") {
+            engine.add(author, words.get(3));
+        }
+        else if (action == "insert") {
+            engine.insert(author, words.get(3), words.get(4));
+        }
+        else if (action == "edit") {
+            engine.edit(author, words.get(3), words.get(4));
+        }
+        else if (action == "delete") {
+            engine.erase(author, words.get(3));
+        }
+        else {
+            engine.embed(author, words.get(3));
+        }
+    }
+    //---------- reading ----------
+    else if (command == "show") {
+        engine.show();
+    }
+    else if (command == "authors") {
+        engine.authors();
+    }
+    else if (command == "tac") {
+        engine.tac(words.get(1));
+    }
+    //---------- staging and history ----------
+    else if (command == "save") {
+        engine.save(ticks);
+    }
+    else if (command == "discard") {
+        engine.discard();
+    }
+    else if (command == "log") {
+        engine.log();
+    }
+    else if (command == "view") {
+        engine.view(words.get(1));
+    }
+    else if (command == "fork") {
+        engine.fork(words.get(1), words.get(2), ticks);
+    }
+    else if (command == "common") {
+        engine.common(words.get(1), words.get(2));
+    }
+    else if (command == "merge") {
+        engine.merge(words.get(1), words.get(3), ticks, *input, echoAnswers);
+    }
+    //---------- search, links, similarity ----------
+    else if (command == "search") {
+        engine.search(words.get(1));
+    }
+    else if (command == "backlinks") {
+        engine.backlinks();
+    }
+    else if (command == "related") {
+        engine.related(words.get(1));
+    }
+    else if (command == "broken") {
+        engine.broken();
+    }
+    else if (command == "orphans") {
+        engine.orphans();
+    }
+    else if (command == "similar") {
+        engine.similar(words);
     }
     else if (command == "block") {
         blocklist.block(words.get(1));
@@ -305,12 +378,22 @@ void Console::runScript(const string& fileName) {
         cout << "error: cannot open " << fileName << endl;
         return;
     }
+    //merge answers come from the next lines of this script while it runs
+    istream* oldInput = input;
+    bool oldEcho = echoAnswers;
+    input = &file;
+    echoAnswers = true;
     string line;
     while (running && getline(file, line)) {
+        if (!line.empty() && line[line.length() - 1] == '\r') {
+            line.erase(line.length() - 1);  //scripts saved on Windows end lines with \r\n
+        }
         if (isBlank(line) || line[0] == '#') {
             continue;
         }
         cout << prompt() << line << endl;
         handle(line);
     }
+    input = oldInput;
+    echoAnswers = oldEcho;
 }

@@ -1,0 +1,53 @@
+# Links, embeds (cycle check), blocklist warnings, recycle bin and error messages.
+mkdir food
+cd food
+new menu.txt
+new starters.txt
+new sauces.txt
+new notes.txt
+open sauces.txt
+as carol add "Mint chutney."
+save
+open starters.txt
+as bob add "Soup of the day."
+as bob embed sauces.txt
+save
+open menu.txt
+as alice add "Today's menu: see [[notes.txt]] and [[ghost.txt]]"
+as alice embed starters.txt
+save
+show
+open sauces.txt
+as carol embed menu.txt
+as carol add "{{embed:menu.txt}}"
+save
+discard
+open notes.txt
+backlinks
+related 2
+broken
+orphans
+new ghost.txt
+broken
+block spam
+as bob add "Buy SPAM, eggs and milk."
+show
+save
+rm notes.txt
+open menu.txt
+broken
+rm menu.txt
+restore 2
+broken
+search spam
+rm notes.txt
+emptybin
+search spam
+bin
+open menu.txt
+as bob-1 add "x"
+as bob edit 9 "x"
+as bob insert 9 "x"
+show
+log
+view c99
