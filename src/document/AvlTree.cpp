@@ -252,3 +252,54 @@ AvlTree& AvlTree::operator=(const AvlTree& other) {
     root = copyNode(other.root, nullptr);
     return *this;
 }
+
+// ---------- invariant checker ----------
+
+// Checks the subtree under node and returns its real height and size in
+// outHeight / outSize. Recursion depth is the tree height, O(log N).
+static bool checkSubtree(const AvlNode* node, const AvlNode* parent, int& outHeight, int& outSize,
+                         string& name, int& badLineId, int& detail) {
+    if (node == nullptr) {
+        outHeight = 0;
+        outSize = 0;
+        return true;
+    }
+    if (node->parent != parent) {
+        name = "avl-parent";
+        badLineId = node->lineId;
+        detail = 0;
+        return false;
+    }
+    int lh, ls, rh, rs;
+    if (!checkSubtree(node->left, node, lh, ls, name, badLineId, detail) ||
+        !checkSubtree(node->right, node, rh, rs, name, badLineId, detail)) {
+        return false;
+    }
+    outHeight = (lh > rh ? lh : rh) + 1;
+    outSize = ls + rs + 1;
+    if (node->height != outHeight) {
+        name = "avl-height";
+        badLineId = node->lineId;
+        detail = node->height;
+        return false;
+    }
+    if (node->size != outSize) {
+        name = "avl-size";
+        badLineId = node->lineId;
+        detail = node->size;
+        return false;
+    }
+    int balance = lh - rh;
+    if (balance > 1 || balance < -1) {
+        name = "avl-balance";
+        badLineId = node->lineId;
+        detail = balance;
+        return false;
+    }
+    return true;
+}
+
+bool AvlTree::validate(string& name, int& badLineId, int& detail) const {
+    int h, s;
+    return checkSubtree(root, nullptr, h, s, name, badLineId, detail);
+}

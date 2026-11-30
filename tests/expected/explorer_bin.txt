@@ -1,0 +1,84 @@
+root $ mkdir university
+root $ cd university
+root > university $ mkdir assignments
+root > university $ new notes.txt
+created notes.txt (F1)
+root > university $ new report.md
+created report.md (F2)
+root > university $ new data.csv
+created data.csv (F3)
+root > university $ new todo.txt
+created todo.txt (F4)
+root > university $ new ideas.txt
+created ideas.txt (F5)
+root > university $ star notes.txt
+root > university $ star notes.txt
+error: notes.txt is already starred
+root > university $ unstar report.md
+error: report.md is not starred
+root > university $ star assignments
+error: only files can be starred
+root > university $ ls
+* notes.txt        0 lines               0 B      t=4
+  assignments/
+  data.csv         0 lines               0 B      t=6
+  ideas.txt        0 lines               0 B      t=8
+  report.md        0 lines               0 B      t=5
+  todo.txt         0 lines               0 B      t=7
+root > university $ ls size desc
+* notes.txt        0 lines               0 B      t=4
+  assignments/
+  report.md        0 lines               0 B      t=5
+  data.csv         0 lines               0 B      t=6
+  todo.txt         0 lines               0 B      t=7
+  ideas.txt        0 lines               0 B      t=8
+root > university $ ls ext asc
+* notes.txt        0 lines               0 B      t=4
+  assignments/
+  data.csv         0 lines               0 B      t=6
+  report.md        0 lines               0 B      t=5
+  todo.txt         0 lines               0 B      t=7
+  ideas.txt        0 lines               0 B      t=8
+root > university $ props notes.txt
+name: notes.txt
+extension: .txt
+lines: 0
+size: 0 bytes
+last modified: t=4
+starred: yes
+root > university $ props assignments
+error: only files have properties
+root > university $ pwd
+/university
+root > university $ cd assignments
+root > university > assignments $ new draft.txt
+created draft.txt (F6)
+root > university > assignments $ pwd
+/university/assignments
+root > university > assignments $ cd ..
+root > university $ cd ..
+root $ cd ..
+error: already at the root
+root $ cd missing
+error: missing does not exist
+root $ cd university/notes.txt
+error: notes.txt is not a folder
+root $ cd /university/assignments
+root > university > assignments $ rm draft.txt
+moved draft.txt to the recycle bin as item 1
+root > university > assignments $ cd ..
+root > university $ rm assignments
+moved assignments/ to the recycle bin as item 2
+root > university $ bin
+1 draft.txt from /university/assignments
+2 assignments/ from /university (0 documents)
+root > university $ restore 1
+restored /draft.txt (its folder /university/assignments is not available)
+root > university $ restore 7
+error: the bin has no item 7
+root > university $ bin
+2 assignments/ from /university (0 documents)
+root > university $ emptybin
+emptied the bin: 1 item deleted permanently, 0 documents freed
+root > university $ bin
+the bin is empty

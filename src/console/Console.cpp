@@ -1,5 +1,7 @@
 #include "console/Console.h"
 #include "filters/BloomFilter.h"
+#include "testing/Checker.h"
+#include "testing/Fuzzer.h"
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
@@ -136,6 +138,115 @@ Console::Console() : engine(explorer, blocklist) {
     ticks = 0;
     input = &cin;
     echoAnswers = false;
+    answerOverride = nullptr;
+    checking = false;
+    checkedCount = 0;
+    stopped = false;
+}
+
+// Merge answers from the console's current input (keyboard or script).
+bool Console::streamAnswer(void* context, string& answer) {
+    Console* console = (Console*)context;
+    if (!getline(*console->input, answer)) {
+        return false;
+    }
+    if (!answer.empty() && answer[answer.length() - 1] == '\r') {
+        answer.erase(answer.length() - 1);
+    }
+    return true;
+}
+
+// ---------- the invariant checker ----------
+
+bool Console::step(const string& line) {
+    handle(line);
+    if (!checking || isBlank(line)) {
+        return true;
+    }
+    //`check on` and `check off` themselves are not counted
+    DynArray<string> words;
+    DynArray<bool> quoted;
+    if (split(line, words, quoted) && !words.isEmpty() && words.get(0) == "check") {
+        return true;
+    }
+    checkedCount++;
+    InvariantFailure fail;
+    if (engine.checkInvariants(fail)) {
+        return true;
+    }
+    lastFailure = "INVARIANT FAILED: " + fail.name + ": " + fail.detail;
+    cout << lastFailure << endl;
+    checking = false;
+    stopped = true;  //a running script stops here
+    return false;
+}
+
+void Console::checkCommand(const string& arg) {
+    if (arg == "on") {
+        checking = true;
+        checkedCount = 0;
+        stopped = false;
+    }
+    else if (arg == "off") {
+        if (checking) {
+            cout << "invariants: all ok (checked after " << checkedCount << " commands)" << endl;
+        }
+        checking = false;
+    }
+    else {
+        cout << "error: usage: check on|off" << endl;
+    }
+}
+
+void Console::finish() {
+    if (checking) {
+        cout << "invariants: all ok (checked after " << checkedCount << " commands)" << endl;
+        checking = false;
+    }
+}
+
+bool Console::execute(const string& line, AnswerSource& answers) {
+    answerOverride = &answers;
+    bool ok = step(line);
+    answerOverride = nullptr;
+    return ok;
+}
+
+void Console::setChecking(bool on) {
+    checking = on;
+    checkedCount = 0;
+}
+
+int Console::checkedCommands() const {
+    return checkedCount;
+}
+
+const string& Console::failure() const {
+    return lastFailure;
+}
+
+Engine& Console::engineForFuzz() {
+    return engine;
+}
+
+void Console::fuzzCommand(const string& rawSeed, const string& rawCount) {
+    long long seed = 0;
+    long long count = 0;
+    bool ok = !rawSeed.empty() && !rawCount.empty() && rawSeed.length() <= 10 &&
+              rawCount.length() <= 7;
+    for (int i = 0; ok && i < (int)rawSeed.length(); i++) {
+        ok = rawSeed[i] >= '0' && rawSeed[i] <= '9';
+        seed = seed * 10 + (rawSeed[i] - '0');
+    }
+    for (int i = 0; ok && i < (int)rawCount.length(); i++) {
+        ok = rawCount[i] >= '0' && rawCount[i] <= '9';
+        count = count * 10 + (rawCount[i] - '0');
+    }
+    if (!ok || count < 1) {
+        cout << "error: usage: fuzz <seed> <count>" << endl;
+        return;
+    }
+    runFuzz((unsigned long long)seed, (int)count);
 }
 
 string Console::prompt() {
@@ -312,7 +423,12 @@ void Console::handle(const string& line) {
         engine.common(words.get(1), words.get(2));
     }
     else if (command == "merge") {
-        engine.merge(words.get(1), words.get(3), ticks, *input, echoAnswers);
+        AnswerSource fromInput;
+        fromInput.context = this;
+        fromInput.nextFn = streamAnswer;
+        fromInput.echo = echoAnswers;
+        engine.merge(words.get(1), words.get(3), ticks,
+                     answerOverride != nullptr ? *answerOverride : fromInput);
     }
     //---------- search, links, similarity ----------
     else if (command == "search") {
@@ -332,6 +448,13 @@ void Console::handle(const string& line) {
     }
     else if (command == "similar") {
         engine.similar(words);
+    }
+    //---------- testing tools ----------
+    else if (command == "check") {
+        checkCommand(words.get(1));
+    }
+    else if (command == "fuzz") {
+        fuzzCommand(words.get(1), words.get(2));
     }
     else if (command == "block") {
         blocklist.block(words.get(1));
@@ -368,7 +491,8 @@ void Console::run() {
             cout << endl;
             break;
         }
-        handle(line);
+        stopped = false;
+        step(line);
     }
 }
 
@@ -384,7 +508,7 @@ void Console::runScript(const string& fileName) {
     input = &file;
     echoAnswers = true;
     string line;
-    while (running && getline(file, line)) {
+    while (running && !stopped && getline(file, line)) {
         if (!line.empty() && line[line.length() - 1] == '\r') {
             line.erase(line.length() - 1);  //scripts saved on Windows end lines with \r\n
         }
@@ -392,7 +516,7 @@ void Console::runScript(const string& fileName) {
             continue;
         }
         cout << prompt() << line << endl;
-        handle(line);
+        step(line);
     }
     input = oldInput;
     echoAnswers = oldEcho;

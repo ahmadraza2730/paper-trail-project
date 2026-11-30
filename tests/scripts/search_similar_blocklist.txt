@@ -1,0 +1,36 @@
+# Search (5.7), similarity (5.10) and the blocklist (5.11).
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+save
+new notes.txt
+search honey
+search pan*
+search maple
+search Honey!
+search *
+search zebra
+as carol add "Top with honey later."
+search honey
+discard
+similar 3 50
+similar 3 90
+similar 0
+block spam
+block spam
+block Spam!
+as bob add "Buy SPAM, eggs and milk."
+as bob add "spammer spam2 SPAM-free"
+show
+block scam
+blocked
+unblock spam
+unblock hello
+blocked
+fptest bloom 640 7 64

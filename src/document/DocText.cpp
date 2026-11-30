@@ -171,3 +171,43 @@ void diffTexts(DocText& from, DocText& to, DynArray<Op>& ops) {
         previous = now->lineId;
     }
 }
+
+// ---------- invariant checker ----------
+
+bool DocText::validate(string& name, string& detail) {
+    int badLine = 0;
+    int value = 0;
+    if (!tree.validate(name, badLine, value)) {
+        detail = "node L" + to_string(badLine);
+        if (name == "avl-balance") {
+            detail += ", balance factor " + to_string(value);
+        }
+        else if (name == "avl-height") {
+            detail += ", stored height " + to_string(value);
+        }
+        else if (name == "avl-size") {
+            detail += ", stored size " + to_string(value);
+        }
+        else {
+            detail += ", wrong parent pointer";
+        }
+        return false;
+    }
+    //every tree line is in the map, pointing at that very node ...
+    int n = tree.lineCount();
+    for (int k = 1; k <= n; k++) {
+        AvlNode* node = tree.select(k);
+        if (!index.contains(node->lineId) || index.get(node->lineId) != node) {
+            name = "lineid-map";
+            detail = "line L" + to_string(node->lineId) + " is in the tree but not in the map";
+            return false;
+        }
+    }
+    //... and the map has nothing else
+    if (index.size() != n) {
+        name = "lineid-map";
+        detail = "map has " + to_string(index.size()) + " lines, tree has " + to_string(n);
+        return false;
+    }
+    return true;
+}
