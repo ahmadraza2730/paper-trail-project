@@ -1,0 +1,34 @@
+# History and LCA demo: the spec Section 5.5 pancake example, then log, view, common, merge.
+# Run it with: papertrail tests/scripts/history_lca.txt   (or "run tests/scripts/history_lca.txt")
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 4 "Top with berries."
+save
+open recipes.txt
+as alice add "Best served warm."
+save
+log
+view c2
+view c3
+common recipes.txt vegan.txt
+new notes.txt
+search honey
+search pan*
+merge vegan.txt into recipes.txt
+show
+log
+open vegan.txt
+merge recipes.txt into vegan.txt
+show
+common recipes.txt vegan.txt
+common notes.txt vegan.txt
+similar 3 50
+authors
+tac recipes.txt

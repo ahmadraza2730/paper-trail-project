@@ -25,6 +25,7 @@ Commit* CommitDag::make(int fileId, int tick) {
     commit->id = byId.size();
     commit->fileId = fileId;
     commit->tick = tick;
+    commit->depth = 0;
     commit->parents[0] = nullptr;
     commit->parents[1] = nullptr;
     commit->parentCount = 0;
@@ -78,6 +79,11 @@ Commit* CommitDag::createCommit(Commit* first, Commit* second, const DynArray<Op
         }
     }
     commit->lineCount = lineCount;
+    //(3) depth = 1 + the larger parent depth (the root has depth 0)
+    commit->depth = first->depth + 1;
+    if (second != nullptr && second->depth + 1 > commit->depth) {
+        commit->depth = second->depth + 1;
+    }
     return commit;
 }
 
