@@ -2,6 +2,7 @@
 #include "filters/Similarity.h"
 #include "foundation/Stack.h"
 #include "history/Merge.h"
+#include "testing/Checker.h"
 #include <iostream>
 
 using namespace std;
@@ -588,11 +589,12 @@ void Engine::common(const string& a, const string& b) {
 }
 
 // Asks keep / take / abort. Returns 'k', 't' or 'a'.
-static char askConflict(istream& in, bool echo) {
+static char askConflict(AnswerSource& answers) {
+    bool echo = answers.echo;
     cout << "choose keep or take (or abort): ";
     while (true) {
         string answer;
-        if (!getline(in, answer)) {
+        if (!answers.nextFn(answers.context, answer)) {
             cout << endl;
             return 'a';  //the input ended while a merge was waiting
         }
@@ -647,8 +649,8 @@ static void printConflict(const MergeConflict& c) {
     }
 }
 
-void Engine::merge(const string& incomingName, const string& currentName, int tick, istream& in,
-                   bool echo) {
+void Engine::merge(const string& incomingName, const string& currentName, int tick,
+                   AnswerSource& answers) {
     Node* inNode;
     Node* curNode;
     Document* incoming = findDocument(incomingName, inNode);
@@ -693,7 +695,7 @@ void Engine::merge(const string& incomingName, const string& currentName, int ti
     for (int i = 0; i < plan.conflicts.size(); i++) {
         const MergeConflict& c = plan.conflicts.get(i);
         printConflict(c);
-        char answer = askConflict(in, echo);
+        char answer = askConflict(answers);
         if (answer == 'a') {
             cout << "merge aborted, nothing changed" << endl;
             return;  //only the copy was touched
@@ -802,4 +804,64 @@ void Engine::similar(const DynArray<string>& words) {
         checker.addDocument(file, nodes.get(file)->name, lines);
     }
     checker.report(k, percent, commonAncestorOf, this);
+}
+
+// ---------- testing tools ----------
+
+bool Engine::checkInvariants(InvariantFailure& fail) {
+    refreshLive();
+    DynArray<Commit*> heads;
+    DynArray<string> owners;
+    DynArray<int> files;
+    DynArray<DocText*> savedTexts;
+
+    //every document that still exists, live or in the bin
+    for (int file = 1; file < docs.size(); file++) {
+        Document* doc = docs.get(file);
+        if (doc == nullptr) {
+            continue;
+        }
+        string name = nodes.get(file)->name;
+        //(1) both texts: AVL shape and the LineID map
+        if (!checkText(doc->workingText(), name, "", fail) ||
+            !checkText(doc->savedText(), name, " (saved)", fail)) {
+            return false;
+        }
+        //(2) the saved text is what its history replays to, and its tokens are in the filter
+        if (!checkHistory(dag, doc->head(), doc->savedText(), name, fail) ||
+            !checkHeadFilter(doc->head(), doc->savedText(), name, fail)) {
+            return false;
+        }
+        heads.add(doc->head());
+        owners.add(name);
+        files.add(file);
+        savedTexts.add(&doc->savedText());
+    }
+    //(3) the DAG, (4) the index, (5) the graphs, (6) the blocklist
+    return checkDag(dag, heads, owners, fail) && checkIndex(index, files, savedTexts, fail) &&
+           checkGraphs(graphs, graphDocs, fail) && checkBlocklist(blocklist, fail);
+}
+
+int Engine::openLineCount() {
+    Node* node = explorer.openDocument();
+    if (node == nullptr) {
+        return -1;
+    }
+    return docOf(node->fileId)->lineCount();
+}
+
+string Engine::openHeadName() {
+    Node* node = explorer.openDocument();
+    if (node == nullptr) {
+        return "";
+    }
+    return docOf(node->fileId)->head()->name();
+}
+
+bool Engine::hasStaged(const string& name) {
+    Node* node = explorer.findChild(explorer.currentFolder(), name);
+    if (node == nullptr || node->isFolder) {
+        return false;
+    }
+    return docOf(node->fileId)->hasChanges();
 }

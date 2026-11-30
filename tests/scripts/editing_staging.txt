@@ -1,0 +1,34 @@
+# Editing, authors, staging, save and discard (spec 5.3 and 5.4), with the error messages.
+new notes.txt
+as alice add "Buy milk."
+open notes.txt
+show
+as alice add "Buy milk."
+as bob add "Call mom."
+as carol add "Read chapter 4."
+as alice add "Pay rent."
+show
+authors
+save
+save
+as alice edit 1 "Buy oat milk."
+as alice delete 2
+show
+discard
+show
+discard
+as bob insert 5 "Last."
+as bob insert 7 "Oops."
+as bob delete 9
+as bob edit 0 "Zero."
+as bob-1 add "x"
+as bob add Buy
+as bob add "She said \"hi\"."
+as bob insert 1 "First."
+tac notes.txt
+save
+log
+new blank.txt
+open blank.txt
+show
+authors

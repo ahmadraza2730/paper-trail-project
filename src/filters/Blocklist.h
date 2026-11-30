@@ -27,4 +27,8 @@ public:
     bool lineHasBlocked(const std::string& text) const;
     void printBlocked() const;
     void runFpTest(int n);
+
+    // For the invariant checker: every blocked word has all k counters above
+    // 0 and no counter is above 15. On a break sets detail.
+    bool validate(std::string& detail) const;
 };

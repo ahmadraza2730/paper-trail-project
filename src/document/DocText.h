@@ -52,6 +52,11 @@ public:
 
     // Sum of the line lengths plus one newline per line.
     int byteSize();
+
+    // For the invariant checker: the AVL tree is valid (see AvlTree::validate)
+    // and the LineID map holds exactly the tree's lines (name "lineid-map").
+    // On a break sets name and a short detail.
+    bool validate(std::string& name, std::string& detail);
 };
 
 // The ops that turn `from` into `to`. Both must keep their shared lines in

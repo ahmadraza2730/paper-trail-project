@@ -171,3 +171,25 @@ void Blocklist::runFpTest(int n) {
     cout << defaultfloat << setprecision(6);
     cout << "saturated: " << saturated << " counters at 15" << endl;
 }
+
+// ---------- invariant checker ----------
+
+bool Blocklist::validate(string& detail) const {
+    for (int i = 0; i < m; i++) {
+        if (counters.get(i) > 15) {
+            detail = "counter " + to_string(i) + " is " + to_string((int)counters.get(i));
+            return false;
+        }
+    }
+    DynArray<string> list = words.keys();
+    for (int i = 0; i < list.size(); i++) {
+        for (int j = 0; j < k; j++) {
+            if (counters.get(position(list.get(i), j)) == 0) {
+                detail = "\"" + list.get(i) + "\" has counter " + to_string(position(list.get(i), j)) +
+                         " at 0";
+                return false;
+            }
+        }
+    }
+    return true;
+}

@@ -1,0 +1,24 @@
+root $ check on
+root $ new a.txt
+created a.txt (F1)
+root $ open a.txt
+root > a.txt $ as alice add "Hi."
+staged InsertLine(L1)
+root > a.txt $ save
+saved c2 (1 op)
+root > a.txt $ fork a.txt b.txt
+created b.txt (F2) as a fork of a.txt at c2
+root > a.txt $ open b.txt
+root > b.txt $ as bob edit 1 "Hello."
+staged EditLine(L1)
+root > b.txt $ save
+saved c3 (1 op)
+root > b.txt $ merge b.txt into a.txt
+merged b.txt into a.txt as c4: 1 applied, 0 skipped, 0 kept, 0 noted
+root > b.txt $ check off
+invariants: all ok (checked after 9 commands)
+root > b.txt $ check maybe
+error: usage: check on|off
+root > b.txt $ fuzz 42 300
+fuzz 42: 300 commands run, written to fuzz_42.txt
+invariants: all ok (checked after 300 commands)

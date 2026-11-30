@@ -20,6 +20,18 @@
 //     SAVED text, so they are updated on save, merge, fork, rm, restore and
 //     emptybin (spec Section 3.4).
 //
+struct InvariantFailure;
+
+// Where merge reads its keep / take / abort answers from: the keyboard, the
+// next script line, or the fuzzer's random generator. nextFn returns false
+// when there is nothing left (the merge is then aborted). echo prints each
+// answer after the prompt, as a script transcript shows it.
+struct AnswerSource {
+    void* context;
+    bool (*nextFn)(void* context, std::string& answer);
+    bool echo;
+};
+
 // The console turns a typed line into one call below. Every call prints its
 // own result or error.
 class Engine {
@@ -99,10 +111,9 @@ public:
     void view(const std::string& commit);
     void fork(const std::string& source, const std::string& newName, int tick);
     void common(const std::string& a, const std::string& b);
-    // Conflict answers are read from in. echo prints each answer after the
-    // prompt (scripts), as the spec's transcripts show.
+    // Conflict answers come from answers (keyboard, script or fuzzer).
     void merge(const std::string& incoming, const std::string& current, int tick,
-               std::istream& in, bool echo);
+               AnswerSource& answers);
 
     // search, links, similarity
     void search(const std::string& raw);
@@ -111,4 +122,14 @@ public:
     void broken();
     void orphans();
     void similar(const DynArray<std::string>& words);
+
+    // ---------- testing tools ----------
+    // Runs every invariant of spec Section 5.12. False on the first break.
+    bool checkInvariants(InvariantFailure& fail);
+
+    // Small read-only questions the fuzzer asks so it only generates valid
+    // commands. Names are looked up in the current folder.
+    int openLineCount();                       // -1 if no document is open
+    std::string openHeadName();                // "" if no document is open
+    bool hasStaged(const std::string& name);   // false if there is no such document
 };

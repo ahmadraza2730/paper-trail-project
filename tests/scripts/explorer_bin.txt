@@ -1,0 +1,37 @@
+# Explorer and recycle bin (spec 5.2): folders, cd/pwd, ls sorts, stars, props, rm/restore/emptybin.
+mkdir university
+cd university
+mkdir assignments
+new notes.txt
+new report.md
+new data.csv
+new todo.txt
+new ideas.txt
+star notes.txt
+star notes.txt
+unstar report.md
+star assignments
+ls
+ls size desc
+ls ext asc
+props notes.txt
+props assignments
+pwd
+cd assignments
+new draft.txt
+pwd
+cd ..
+cd ..
+cd ..
+cd missing
+cd university/notes.txt
+cd /university/assignments
+rm draft.txt
+cd ..
+rm assignments
+bin
+restore 1
+restore 7
+bin
+emptybin
+bin

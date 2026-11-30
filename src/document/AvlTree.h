@@ -38,4 +38,10 @@ public:
     AvlNode* select(int k);
     int rank(AvlNode* node);
     void erase(AvlNode* node);
+
+    // For the invariant checker: every node's height, size and parent
+    // pointer are right and its balance factor is -1, 0 or 1. On a break
+    // returns false; name is the rule (avl-balance, avl-height, avl-size,
+    // avl-parent) and badLineId the node it broke at.
+    bool validate(std::string& name, int& badLineId, int& detail) const;
 };

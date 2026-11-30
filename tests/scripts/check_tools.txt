@@ -1,0 +1,14 @@
+# Testing tools (5.12): the invariant checker over normal work, then a short fuzz run.
+check on
+new a.txt
+open a.txt
+as alice add "Hi."
+save
+fork a.txt b.txt
+open b.txt
+as bob edit 1 "Hello."
+save
+merge b.txt into a.txt
+check off
+check maybe
+fuzz 42 300
