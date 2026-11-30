@@ -44,7 +44,7 @@ static const char* WORDS[]={"eggs", "flour", "milk", "honey", "maple", "syrup", 
 static const int WORD_COUNT=sizeof(WORDS)/sizeof(WORDS[0]);
 static const char* AUTHORS[]={"alice", "bob", "carol", "dan"};
 
-static int indexOf(const DynArray<string>& list, const string& value)
+static int indexOf(const DynArray<string>& list,const string& value)
 {
     for (int i=0; i<list.size(); i++)
     {
@@ -56,25 +56,25 @@ static int indexOf(const DynArray<string>& list, const string& value)
     return -1;
 }
 
-static void removeAt(DynArray<string>& list, int i)
+static void removeAt(DynArray<string>& list,int i)
 {
     for (int j=i; j<list.size()-1; j++)
     {
-        list.set(j, list.get(j+1));
+        list.set(j,list.get(j+1));
     }
     list.remove();
 }
 
-static void removeAt(DynArray<int>& list, int i)
+static void removeAt(DynArray<int>& list,int i)
 {
     for (int j=i; j<list.size()-1; j++)
     {
-        list.set(j, list.get(j+1));
+        list.set(j,list.get(j+1));
     }
     list.remove();
 }
 
-static string anyOf(const DynArray<string>& list, FuzzRandom& rng)
+static string anyOf(const DynArray<string>& list,FuzzRandom& rng)
 {
     return list.get(rng.pick(list.size()));
 }
@@ -84,7 +84,7 @@ static string author(FuzzRandom& rng)
     return AUTHORS[rng.pick(4)];
 }
 
-static string lineText(FuzzModel& model, FuzzRandom& rng)
+static string lineText(FuzzModel& model,FuzzRandom& rng)
 {
     string text="";
     int words=1+rng.pick(6);
@@ -103,12 +103,12 @@ static string lineText(FuzzModel& model, FuzzRandom& rng)
     }
     if (!model.live.isEmpty()&&rng.pick(8)==0)
     {
-        text+=" see [["+anyOf(model.live, rng)+"]]";
+        text+=" see [["+anyOf(model.live,rng)+"]]";
     }
     return "\""+text+"\"";
 }
 
-static void cleanDocuments(FuzzModel& model, Engine& engine, DynArray<string>& out)
+static void cleanDocuments(FuzzModel& model,Engine& engine,DynArray<string>& out)
 {
     for (int i=0; i<model.live.size(); i++)
     {
@@ -139,7 +139,7 @@ static int documentTotal(FuzzModel& model)
     return model.live.size()+model.binned.size();
 }
 
-static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
+static string nextCommand(FuzzModel& model,FuzzRandom& rng,Engine& engine)
 {
     if (model.cdBack)
     {
@@ -156,7 +156,7 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
 
     if (roll>=8&&roll<61&&!isOpen)
     {
-        model.open=anyOf(model.live, rng);
+        model.open=anyOf(model.live,rng);
         return "open "+model.open;
     }
     if (roll<8)
@@ -173,22 +173,22 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     }
     if (roll<18)
     {
-        model.open=anyOf(model.live, rng);
+        model.open=anyOf(model.live,rng);
         return "open "+model.open;
     }
     if (roll<38||((roll<61)&&lines<=0))
     {
-        return "as "+author(rng)+" add "+lineText(model, rng);
+        return "as "+author(rng)+" add "+lineText(model,rng);
     }
     if (roll<46)
     {
         return "as "+author(rng)+" insert "+to_string(1+rng.pick(lines+1))+" " +
-                lineText(model, rng);
+                lineText(model,rng);
     }
     if (roll<56)
     {
         return "as "+author(rng)+" edit "+to_string(1+rng.pick(lines))+" " +
-                lineText(model, rng);
+                lineText(model,rng);
     }
     if (roll<61)
     {
@@ -204,14 +204,14 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     }
 
     DynArray<string> clean;
-    cleanDocuments(model, engine, clean);
+    cleanDocuments(model,engine,clean);
     if (roll<76)
     {
         if (clean.isEmpty()||documentTotal(model)>=50||model.live.size()>=14)
         {
             return "broken";
         }
-        string source=anyOf(clean, rng);
+        string source=anyOf(clean,rng);
         string name="d"+to_string(model.nextDoc)+".txt";
         model.nextDoc++;
         model.live.add(name);
@@ -230,8 +230,8 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
             DynArray<int> pairs;
             for (int i=0; i<model.forkFrom.size(); i++)
             {
-                if (indexOf(clean, model.forkFrom.get(i))>=0 &&
-                        indexOf(clean, model.forkTo.get(i))>=0)
+                if (indexOf(clean,model.forkFrom.get(i))>=0 &&
+                        indexOf(clean,model.forkTo.get(i))>=0)
                 {
                     pairs.add(i);
                 }
@@ -260,7 +260,7 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
         {
             return "backlinks";
         }
-        return "as "+author(rng)+" embed "+anyOf(model.live, rng);
+        return "as "+author(rng)+" embed "+anyOf(model.live,rng);
     }
 
     if (roll<84)
@@ -269,8 +269,8 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
         {
             return "bin";
         }
-        string name=anyOf(clean, rng);
-        removeAt(model.live, indexOf(model.live, name));
+        string name=anyOf(clean,rng);
+        removeAt(model.live,indexOf(model.live,name));
         model.binned.add(name);
         model.binNumbers.add(model.nextBin);
         model.nextBin++;
@@ -289,8 +289,8 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
         int i=rng.pick(model.binned.size());
         string command="restore "+to_string(model.binNumbers.get(i));
         model.live.add(model.binned.get(i));
-        removeAt(model.binned, i);
-        removeAt(model.binNumbers, i);
+        removeAt(model.binned,i);
+        removeAt(model.binNumbers,i);
         return command;
     }
     if (roll<86)
@@ -303,10 +303,10 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     if (roll<88)
     {
         string word=WORDS[rng.pick(WORD_COUNT)];
-        int at=indexOf(model.blocked, word);
+        int at=indexOf(model.blocked,word);
         if (at>=0)
         {
-            removeAt(model.blocked, at);
+            removeAt(model.blocked,at);
             return "unblock "+word;
         }
         model.blocked.add(word);
@@ -314,11 +314,11 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     }
     if (roll<89)
     {
-        string name=anyOf(model.live, rng);
-        int at=indexOf(model.starred, name);
+        string name=anyOf(model.live,rng);
+        int at=indexOf(model.starred,name);
         if (at>=0)
         {
-            removeAt(model.starred, at);
+            removeAt(model.starred,at);
             return "unstar "+name;
         }
         model.starred.add(name);
@@ -342,7 +342,7 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
         string word=WORDS[rng.pick(WORD_COUNT)];
         if (rng.pick(3)==0)
         {
-            return "search "+word.substr(0, 2)+"*";
+            return "search "+word.substr(0,2)+"*";
         }
         return "search "+word;
     }
@@ -362,13 +362,13 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     {
         for (int i=model.forkFrom.size()-1; i>=0&&rng.pick(4)!=0; i--)
         {
-            if (indexOf(model.live, model.forkFrom.get(i))>=0 &&
-                    indexOf(model.live, model.forkTo.get(i))>=0)
+            if (indexOf(model.live,model.forkFrom.get(i))>=0 &&
+                    indexOf(model.live,model.forkTo.get(i))>=0)
             {
                 return "common "+model.forkFrom.get(i)+" "+model.forkTo.get(i);
             }
         }
-        return "common "+anyOf(model.live, rng)+" "+anyOf(model.live, rng);
+        return "common "+anyOf(model.live,rng)+" "+anyOf(model.live,rng);
     }
     if (roll<97)
     {
@@ -382,7 +382,7 @@ static string nextCommand(FuzzModel& model, FuzzRandom& rng, Engine& engine)
     {
         return "similar 3 50";
     }
-    return "tac "+anyOf(model.live, rng);
+    return "tac "+anyOf(model.live,rng);
 }
 
 struct FuzzAnswers
@@ -391,7 +391,7 @@ struct FuzzAnswers
     ofstream* file;
 };
 
-static bool fuzzAnswer(void* context, string& answer)
+static bool fuzzAnswer(void* context,string& answer)
 {
     FuzzAnswers* answers=(FuzzAnswers*)context;
     answer=answers->rng->pick(2)==0?"keep":"take";
@@ -400,7 +400,7 @@ static bool fuzzAnswer(void* context, string& answer)
     return true;
 }
 
-void runFuzz(unsigned long long seed, int count)
+void runFuzz(unsigned long long seed,int count)
 {
     string fileName="fuzz_"+to_string(seed)+".txt";
     ofstream file(fileName);
@@ -428,11 +428,11 @@ void runFuzz(unsigned long long seed, int count)
     bool ok=true;
     while (ran<count)
     {
-        string command=nextCommand(model, rng, fresh->engineForFuzz());
+        string command=nextCommand(model,rng,fresh->engineForFuzz());
         file<<command<<"\n";
         file.flush();
         ran++;
-        ok=fresh->execute(command, answers);
+        ok=fresh->execute(command,answers);
         sink.str("");
         if (!ok)
         {

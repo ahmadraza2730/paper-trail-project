@@ -13,13 +13,13 @@ class AncestorStamps
     public:
     AncestorStamps();
 
-    int stampAncestors(Commit* start, int idLimit, DynArray<Commit*>& reached, int alsoSeen,
+    int stampAncestors(Commit* start,int idLimit,DynArray<Commit*>& reached,int alsoSeen,
             DynArray<Commit*>& common);
 
     int newTraversal();
-    void mark(const Commit* commit, int traversal);
+    void mark(const Commit* commit,int traversal);
 
-    bool reachedBy(const Commit* commit, int traversal) const;
+    bool reachedBy(const Commit* commit,int traversal) const;
 };
 
 struct CommonAncestorResult
@@ -29,12 +29,12 @@ struct CommonAncestorResult
     DynArray<Commit*> aheadB;
 };
 
-void lowestCommonAncestor(AncestorStamps& stamps, const CommitDag& dag, Commit* a, Commit* b,
+void lowestCommonAncestor(AncestorStamps& stamps,const CommitDag& dag,Commit* a,Commit* b,
         CommonAncestorResult& result);
 
 void printLog(Commit* head);
 
-bool printView(Commit* head, const std::string& commitName, const std::string& docName);
+bool printView(Commit* head,const std::string& commitName,const std::string& docName);
 
-bool printCommon(AncestorStamps& stamps, const CommitDag& dag, Commit* headA,
-        const std::string& nameA, Commit* headB, const std::string& nameB);
+bool printCommon(AncestorStamps& stamps,const CommitDag& dag,Commit* headA,
+        const std::string& nameA,Commit* headB,const std::string& nameB);

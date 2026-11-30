@@ -9,7 +9,7 @@ using namespace std;
 
 static const int MAX_LINES=5000;
 
-Engine::Engine(Explorer& explorerRef, Blocklist& blocklistRef)
+Engine::Engine(Explorer& explorerRef,Blocklist& blocklistRef)
 {
     explorer=&explorerRef;
     blocklist=&blocklistRef;
@@ -54,15 +54,15 @@ void Engine::refreshLive()
     }
 }
 
-void Engine::store(int fileId, Node* node, Document* doc)
+void Engine::store(int fileId,Node* node,Document* doc)
 {
     while (docs.size()<=fileId)
     {
         docs.add(nullptr);
         nodes.add(nullptr);
     }
-    docs.set(fileId, doc);
-    nodes.set(fileId, node);
+    docs.set(fileId,doc);
+    nodes.set(fileId,node);
 }
 
 Document* Engine::docOf(int fileId) const
@@ -85,7 +85,7 @@ Document* Engine::openDocument(Node*& node)
     return docOf(node->fileId);
 }
 
-Document* Engine::findDocument(const string& name, Node*& node)
+Document* Engine::findDocument(const string& name,Node*& node)
 {
     if (!name.empty()&&name[0]=='/')
     {
@@ -93,7 +93,7 @@ Document* Engine::findDocument(const string& name, Node*& node)
     }
     else
     {
-        node=explorer->findChild(explorer->currentFolder(), name);
+        node=explorer->findChild(explorer->currentFolder(),name);
     }
     if (node==nullptr)
     {
@@ -123,7 +123,7 @@ bool Engine::validAuthor(const string& author)
     return ok;
 }
 
-bool Engine::readLineNumber(const string& raw, int& n)
+bool Engine::readLineNumber(const string& raw,int& n)
 {
     if (raw.empty()||raw.length()>9)
     {
@@ -149,7 +149,7 @@ void Engine::updateNode(int fileId)
     node->size=doc->byteSize();
 }
 
-void Engine::indexSavedLines(int fileId, bool add)
+void Engine::indexSavedLines(int fileId,bool add)
 {
     Document* doc=docOf(fileId);
     WordIndex& words=index.asWordIndex();
@@ -159,19 +159,19 @@ void Engine::indexSavedLines(int fileId, bool add)
         int lineId;
         string author;
         string text;
-        doc->savedLine(n, lineId, author, text);
+        doc->savedLine(n,lineId,author,text);
         if (add)
         {
-            indexInsertLine(words, fileId, lineId, text);
+            indexInsertLine(words,fileId,lineId,text);
         }
         else
         {
-            indexDeleteLine(words, fileId, lineId, text);
+            indexDeleteLine(words,fileId,lineId,text);
         }
     }
 }
 
-void Engine::indexOps(int fileId, const DynArray<Op>& ops)
+void Engine::indexOps(int fileId,const DynArray<Op>& ops)
 {
     WordIndex& words=index.asWordIndex();
     for (int i=0; i<ops.size(); i++)
@@ -179,20 +179,20 @@ void Engine::indexOps(int fileId, const DynArray<Op>& ops)
         const Op& op=ops.get(i);
         if (op.type==OP_INSERT)
         {
-            indexInsertLine(words, fileId, op.lineId, op.text);
+            indexInsertLine(words,fileId,op.lineId,op.text);
         }
         else if (op.type==OP_DELETE)
         {
-            indexDeleteLine(words, fileId, op.lineId, op.oldText);
+            indexDeleteLine(words,fileId,op.lineId,op.oldText);
         }
         else
         {
-            indexEditLine(words, fileId, op.lineId, op.oldText, op.text);
+            indexEditLine(words,fileId,op.lineId,op.oldText,op.text);
         }
     }
 }
 
-void Engine::changesOf(const DynArray<Op>& ops, DynArray<SavedChange>& changes)
+void Engine::changesOf(const DynArray<Op>& ops,DynArray<SavedChange>& changes)
 {
     for (int i=0; i<ops.size(); i++)
     {
@@ -210,16 +210,16 @@ void Engine::changesOf(const DynArray<Op>& ops, DynArray<SavedChange>& changes)
     }
 }
 
-void Engine::printLine(int fileId, int n, bool expandEmbeds)
+void Engine::printLine(int fileId,int n,bool expandEmbeds)
 {
     int lineId;
     string author;
     string text;
-    docOf(fileId)->line(n, lineId, author, text);
+    docOf(fileId)->line(n,lineId,author,text);
     cout<<n<<" ["<<author<<"] "<<text<<endl;
     if (expandEmbeds)
     {
-        graphs.printEmbeds(fileId, text, graphDocs);
+        graphs.printEmbeds(fileId,text,graphDocs);
     }
 }
 
@@ -233,12 +233,12 @@ int Engine::liveCountOf(void* context)
     return ((Engine*)context)->live.size();
 }
 
-int Engine::liveFileIdOf(void* context, int i)
+int Engine::liveFileIdOf(void* context,int i)
 {
     return ((Engine*)context)->live.get(i);
 }
 
-int Engine::findLiveOf(void* context, const string& path)
+int Engine::findLiveOf(void* context,const string& path)
 {
     Node* node=((Engine*)context)->explorer->findPath(path);
     if (node==nullptr||node->isFolder)
@@ -248,48 +248,48 @@ int Engine::findLiveOf(void* context, const string& path)
     return node->fileId;
 }
 
-string Engine::pathOf(void* context, int file)
+string Engine::pathOf(void* context,int file)
 {
     Engine* engine=(Engine*)context;
     return engine->explorer->fullPath(engine->nodes.get(file));
 }
 
-string Engine::nameOf(void* context, int file)
+string Engine::nameOf(void* context,int file)
 {
     return ((Engine*)context)->nodes.get(file)->name;
 }
 
-int Engine::savedLineCountOf(void* context, int file)
+int Engine::savedLineCountOf(void* context,int file)
 {
     return ((Engine*)context)->docOf(file)->savedLineCount();
 }
 
-string Engine::savedLineOf(void* context, int file, int i)
+string Engine::savedLineOf(void* context,int file,int i)
 {
     int lineId;
     string author;
     string text;
-    ((Engine*)context)->docOf(file)->savedLine(i+1, lineId, author, text);
+    ((Engine*)context)->docOf(file)->savedLine(i+1,lineId,author,text);
     return text;
 }
 
-int Engine::workingLineCountOf(void* context, int file)
+int Engine::workingLineCountOf(void* context,int file)
 {
     return ((Engine*)context)->docOf(file)->lineCount();
 }
 
-void Engine::workingLineOf(void* context, int file, int i, string& author, string& text)
+void Engine::workingLineOf(void* context,int file,int i,string& author,string& text)
 {
     int lineId;
-    ((Engine*)context)->docOf(file)->line(i+1, lineId, author, text);
+    ((Engine*)context)->docOf(file)->line(i+1,lineId,author,text);
 }
 
-const BloomFilter* Engine::headFilterOf(void* context, int file)
+const BloomFilter* Engine::headFilterOf(void* context,int file)
 {
     return ((Engine*)context)->docOf(file)->head()->filter;
 }
 
-bool Engine::workingLineById(void* context, int file, int line, int& number, string& author,
+bool Engine::workingLineById(void* context,int file,int line,int& number,string& author,
         string& text)
 {
     Document* doc=((Engine*)context)->docOf(file);
@@ -299,15 +299,15 @@ bool Engine::workingLineById(void* context, int file, int line, int& number, str
         return false;
     }
     int lineId;
-    return doc->line(number, lineId, author, text);
+    return doc->line(number,lineId,author,text);
 }
 
-bool Engine::commonAncestorOf(int fileA, int fileB, string& commitName, void* context)
+bool Engine::commonAncestorOf(int fileA,int fileB,string& commitName,void* context)
 {
     Engine* engine=(Engine*)context;
     CommonAncestorResult result;
-    lowestCommonAncestor(engine->stamps, engine->dag, engine->docOf(fileA)->head(),
-            engine->docOf(fileB)->head(), result);
+    lowestCommonAncestor(engine->stamps,engine->dag,engine->docOf(fileA)->head(),
+            engine->docOf(fileB)->head(),result);
     if (result.lca==nullptr)
     {
         return false;
@@ -316,27 +316,27 @@ bool Engine::commonAncestorOf(int fileA, int fileB, string& commitName, void* co
     return true;
 }
 
-void Engine::newDocument(const string& name, int tick)
+void Engine::newDocument(const string& name,int tick)
 {
-    Node* node=explorer->createDocument(name, tick);
+    Node* node=explorer->createDocument(name,tick);
     if (node==nullptr)
     {
         return;
     }
-    Document* doc=new Document(node->fileId, dag, nextLineId, tick);
-    store(node->fileId, node, doc);
+    Document* doc=new Document(node->fileId,dag,nextLineId,tick);
+    store(node->fileId,node,doc);
     refreshLive();
-    graphs.addDocument(node->fileId, graphDocs);
+    graphs.addDocument(node->fileId,graphDocs);
     cout<<"created "<<name<<" (F"<<node->fileId<<")"<<endl;
 }
 
 void Engine::rm(const string& name)
 {
-    Node* node=explorer->findChild(explorer->currentFolder(), name);
+    Node* node=explorer->findChild(explorer->currentFolder(),name);
     if (node!=nullptr)
     {
         DynArray<Node*> inside;
-        explorer->collectDocuments(node, inside);
+        explorer->collectDocuments(node,inside);
         for (int i=0; i<inside.size(); i++)
         {
             if (docOf(inside.get(i)->fileId)->hasChanges())
@@ -349,7 +349,7 @@ void Engine::rm(const string& name)
         refreshLive();
         for (int i=0; i<inside.size(); i++)
         {
-            graphs.removeDocument(inside.get(i)->fileId, graphDocs);
+            graphs.removeDocument(inside.get(i)->fileId,graphDocs);
         }
     }
     explorer->rm(name);
@@ -367,7 +367,7 @@ void Engine::restore(const string& number)
     {
         if (!graphs.linkGraph().hasVertex(live.get(i)))
         {
-            graphs.addDocument(live.get(i), graphDocs);
+            graphs.addDocument(live.get(i),graphDocs);
         }
     }
 }
@@ -379,16 +379,16 @@ void Engine::emptyBin()
     for (int i=0; i<binned.size(); i++)
     {
         int file=binned.get(i)->fileId;
-        indexSavedLines(file, false);
+        indexSavedLines(file,false);
         delete docs.get(file);
-        docs.set(file, nullptr);
-        nodes.set(file, nullptr);
+        docs.set(file,nullptr);
+        nodes.set(file,nullptr);
     }
     explorer->emptyBin();
     refreshLive();
 }
 
-void Engine::add(const string& author, const string& text)
+void Engine::add(const string& author,const string& text)
 {
     Node* node;
     Document* doc=openDocument(node);
@@ -401,13 +401,13 @@ void Engine::add(const string& author, const string& text)
         cout<<"error: limit of 5000 lines per document reached"<<endl;
         return;
     }
-    int lineId=doc->add(author, text);
+    int lineId=doc->add(author,text);
     cout<<"staged InsertLine(L"<<lineId<<")"<<endl;
-    blocklist->checkLine(doc->lineCount(), text);
+    blocklist->checkLine(doc->lineCount(),text);
     updateNode(node->fileId);
 }
 
-void Engine::insert(const string& author, const string& rawN, const string& text)
+void Engine::insert(const string& author,const string& rawN,const string& text)
 {
     Node* node;
     Document* doc=openDocument(node);
@@ -417,7 +417,7 @@ void Engine::insert(const string& author, const string& rawN, const string& text
     }
     int n;
     int lines=doc->lineCount();
-    if (!readLineNumber(rawN, n)||n<1||n>lines+1)
+    if (!readLineNumber(rawN,n)||n<1||n>lines+1)
     {
         cout<<"error: cannot insert at line "<<rawN<<" (the document has "<<lines
              << (lines==1?" line":" lines")<<"; use 1 to "<<lines+1<<")"<<endl;
@@ -428,13 +428,13 @@ void Engine::insert(const string& author, const string& rawN, const string& text
         cout<<"error: limit of 5000 lines per document reached"<<endl;
         return;
     }
-    int lineId=doc->insert(n, author, text);
+    int lineId=doc->insert(n,author,text);
     cout<<"staged InsertLine(L"<<lineId<<")"<<endl;
-    blocklist->checkLine(n, text);
+    blocklist->checkLine(n,text);
     updateNode(node->fileId);
 }
 
-void Engine::edit(const string& author, const string& rawN, const string& text)
+void Engine::edit(const string& author,const string& rawN,const string& text)
 {
     Node* node;
     Document* doc=openDocument(node);
@@ -444,7 +444,7 @@ void Engine::edit(const string& author, const string& rawN, const string& text)
     }
     int n;
     int lines=doc->lineCount();
-    if (!readLineNumber(rawN, n)||n<1||n>lines)
+    if (!readLineNumber(rawN,n)||n<1||n>lines)
     {
         cout<<"error: line "<<rawN<<" does not exist (the document has "<<lines
              << (lines==1?" line)":" lines)")<<endl;
@@ -453,14 +453,14 @@ void Engine::edit(const string& author, const string& rawN, const string& text)
     int lineId;
     string oldAuthor;
     string oldText;
-    doc->line(n, lineId, oldAuthor, oldText);
-    doc->edit(n, author, text);
+    doc->line(n,lineId,oldAuthor,oldText);
+    doc->edit(n,author,text);
     cout<<"staged EditLine(L"<<lineId<<")"<<endl;
-    blocklist->checkLine(n, text);
+    blocklist->checkLine(n,text);
     updateNode(node->fileId);
 }
 
-void Engine::erase(const string& author, const string& rawN)
+void Engine::erase(const string& author,const string& rawN)
 {
     Node* node;
     Document* doc=openDocument(node);
@@ -470,7 +470,7 @@ void Engine::erase(const string& author, const string& rawN)
     }
     int n;
     int lines=doc->lineCount();
-    if (!readLineNumber(rawN, n)||n<1||n>lines)
+    if (!readLineNumber(rawN,n)||n<1||n>lines)
     {
         cout<<"error: line "<<rawN<<" does not exist (the document has "<<lines
              << (lines==1?" line)":" lines)")<<endl;
@@ -479,13 +479,13 @@ void Engine::erase(const string& author, const string& rawN)
     int lineId;
     string oldAuthor;
     string oldText;
-    doc->line(n, lineId, oldAuthor, oldText);
+    doc->line(n,lineId,oldAuthor,oldText);
     doc->erase(n);
     cout<<"staged DeleteLine(L"<<lineId<<")"<<endl;
     updateNode(node->fileId);
 }
 
-void Engine::embed(const string& author, const string& name)
+void Engine::embed(const string& author,const string& name)
 {
     Node* node;
     Document* doc=openDocument(node);
@@ -494,7 +494,7 @@ void Engine::embed(const string& author, const string& name)
         return;
     }
     refreshLive();
-    if (!graphs.checkEmbed(node->fileId, name, graphDocs))
+    if (!graphs.checkEmbed(node->fileId,name,graphDocs))
     {
         return;
     }
@@ -515,11 +515,11 @@ void Engine::show()
     int blockedLines=0;
     for (int n=1; n<=lines; n++)
     {
-        printLine(file, n, true);
+        printLine(file,n,true);
         int lineId;
         string author;
         string text;
-        doc->line(n, lineId, author, text);
+        doc->line(n,lineId,author,text);
         if (blocklist->lineHasBlocked(text))
         {
             blockedLines++;
@@ -541,7 +541,7 @@ void Engine::authors()
     }
     DynArray<string> names;
     DynArray<int> counts;
-    doc->authors(names, counts);
+    doc->authors(names,counts);
     for (int i=0; i<names.size(); i++)
     {
         cout<<names.get(i)<<" "<<counts.get(i)<<(counts.get(i)==1?" line":" lines")
@@ -552,14 +552,14 @@ void Engine::authors()
 void Engine::tac(const string& name)
 {
     Node* node;
-    Document* doc=findDocument(name, node);
+    Document* doc=findDocument(name,node);
     if (doc==nullptr)
     {
         return;
     }
     for (int n=doc->lineCount(); n>=1; n--)
     {
-        printLine(node->fileId, n, false);
+        printLine(node->fileId,n,false);
     }
 }
 
@@ -581,14 +581,14 @@ void Engine::save(int tick)
         return;
     }
     DynArray<SavedChange> changes;
-    changesOf(ops, changes);
+    changesOf(ops,changes);
     refreshLive();
-    if (!graphs.applySavedOps(file, changes, "save", graphDocs))
+    if (!graphs.applySavedOps(file,changes, "save",graphDocs))
     {
         return;
     }
-    Commit* commit=doc->commitOps(ops, tick);
-    indexOps(file, ops);
+    Commit* commit=doc->commitOps(ops,tick);
+    indexOps(file,ops);
     node->modified=tick;
     updateNode(file);
     cout<<"saved "<<commit->name()<<" ("<<ops.size()<<(ops.size()==1?" op)":" ops)")
@@ -629,14 +629,14 @@ void Engine::view(const string& commit)
     Document* doc=openDocument(node);
     if (doc!=nullptr)
     {
-        printView(doc->head(), commit, node->name);
+        printView(doc->head(),commit,node->name);
     }
 }
 
-void Engine::fork(const string& sourceName, const string& newName, int tick)
+void Engine::fork(const string& sourceName,const string& newName,int tick)
 {
     Node* sourceNode;
-    Document* source=findDocument(sourceName, sourceNode);
+    Document* source=findDocument(sourceName,sourceNode);
     if (source==nullptr)
     {
         return;
@@ -647,36 +647,36 @@ void Engine::fork(const string& sourceName, const string& newName, int tick)
              << endl;
         return;
     }
-    Node* node=explorer->createDocument(newName, tick);
+    Node* node=explorer->createDocument(newName,tick);
     if (node==nullptr)
     {
         return;
     }
-    Document* doc=forkDocument(*source, node->fileId);
-    store(node->fileId, node, doc);
-    indexSavedLines(node->fileId, true);
+    Document* doc=forkDocument(*source,node->fileId);
+    store(node->fileId,node,doc);
+    indexSavedLines(node->fileId,true);
     refreshLive();
-    graphs.addDocument(node->fileId, graphDocs);
+    graphs.addDocument(node->fileId,graphDocs);
     updateNode(node->fileId);
     cout<<"created "<<newName<<" (F"<<node->fileId<<") as a fork of "<<sourceNode->name
          << " at "<<doc->head()->name()<<endl;
 }
 
-void Engine::common(const string& a, const string& b)
+void Engine::common(const string& a,const string& b)
 {
     Node* nodeA;
     Node* nodeB;
-    Document* docA=findDocument(a, nodeA);
+    Document* docA=findDocument(a,nodeA);
     if (docA==nullptr)
     {
         return;
     }
-    Document* docB=findDocument(b, nodeB);
+    Document* docB=findDocument(b,nodeB);
     if (docB==nullptr)
     {
         return;
     }
-    printCommon(stamps, dag, docA->head(), nodeA->name, docB->head(), nodeB->name);
+    printCommon(stamps,dag,docA->head(),nodeA->name,docB->head(),nodeB->name);
 }
 
 static char askConflict(AnswerSource& answers)
@@ -686,7 +686,7 @@ static char askConflict(AnswerSource& answers)
     while (true)
     {
         string answer;
-        if (!answers.nextFn(answers.context, answer))
+        if (!answers.nextFn(answers.context,answer))
         {
             cout<<endl;
             return 'a';
@@ -701,7 +701,7 @@ static char askConflict(AnswerSource& answers)
         {
             end--;
         }
-        answer=answer.substr(start, end-start);
+        answer=answer.substr(start,end-start);
         if (echo)
         {
             cout<<answer<<endl;
@@ -754,17 +754,17 @@ static void printConflict(const MergeConflict& c)
     }
 }
 
-void Engine::merge(const string& incomingName, const string& currentName, int tick,
+void Engine::merge(const string& incomingName,const string& currentName,int tick,
         AnswerSource& answers)
 {
     Node* inNode;
     Node* curNode;
-    Document* incoming=findDocument(incomingName, inNode);
+    Document* incoming=findDocument(incomingName,inNode);
     if (incoming==nullptr)
     {
         return;
     }
-    Document* current=findDocument(currentName, curNode);
+    Document* current=findDocument(currentName,curNode);
     if (current==nullptr)
     {
         return;
@@ -782,7 +782,7 @@ void Engine::merge(const string& incomingName, const string& currentName, int ti
     }
 
     MergePlan plan;
-    planMerge(*incoming, *current, dag, plan);
+    planMerge(*incoming,*current,dag,plan);
     if (plan.status==MERGE_NO_COMMON)
     {
         cout<<"error: "<<inNode->name<<" and "<<curNode->name
@@ -833,11 +833,11 @@ void Engine::merge(const string& incomingName, const string& currentName, int ti
                     break;
                 }
             }
-            result.insertAfter(after, c.lineId, c.incomingAuthor, c.incomingText);
+            result.insertAfter(after,c.lineId,c.incomingAuthor,c.incomingText);
         }
         else
         {
-            result.edit(c.lineId, c.incomingAuthor, c.incomingText);
+            result.edit(c.lineId,c.incomingAuthor,c.incomingText);
         }
     }
     if (result.lineCount()>MAX_LINES)
@@ -847,17 +847,17 @@ void Engine::merge(const string& incomingName, const string& currentName, int ti
     }
 
     DynArray<Op> ops;
-    diffTexts(ours, result, ops);
+    diffTexts(ours,result,ops);
     DynArray<SavedChange> changes;
-    changesOf(ops, changes);
+    changesOf(ops,changes);
     refreshLive();
-    if (!graphs.applySavedOps(curNode->fileId, changes, "merge", graphDocs))
+    if (!graphs.applySavedOps(curNode->fileId,changes, "merge",graphDocs))
     {
         return;
     }
 
-    Commit* commit=current->commitOps(ops, tick, incoming->head());
-    indexOps(curNode->fileId, ops);
+    Commit* commit=current->commitOps(ops,tick,incoming->head());
+    indexOps(curNode->fileId,ops);
     curNode->modified=tick;
     updateNode(curNode->fileId);
     cout<<"merged "<<inNode->name<<" into "<<curNode->name<<" as "<<commit->name()
@@ -867,7 +867,7 @@ void Engine::merge(const string& incomingName, const string& currentName, int ti
 void Engine::search(const string& raw)
 {
     refreshLive();
-    runSearch(raw, index.asWordIndex(), searchDocs);
+    runSearch(raw,index.asWordIndex(),searchDocs);
 }
 
 void Engine::backlinks()
@@ -878,7 +878,7 @@ void Engine::backlinks()
         return;
     }
     refreshLive();
-    graphs.runBacklinks(node->fileId, here(), graphDocs);
+    graphs.runBacklinks(node->fileId,here(),graphDocs);
 }
 
 void Engine::related(const string& rawHops)
@@ -889,26 +889,26 @@ void Engine::related(const string& rawHops)
         return;
     }
     refreshLive();
-    graphs.runRelated(node->fileId, rawHops, here(), graphDocs);
+    graphs.runRelated(node->fileId,rawHops,here(),graphDocs);
 }
 
 void Engine::broken()
 {
     refreshLive();
-    graphs.runBroken(here(), graphDocs);
+    graphs.runBroken(here(),graphDocs);
 }
 
 void Engine::orphans()
 {
     refreshLive();
-    graphs.runOrphans(here(), graphDocs);
+    graphs.runOrphans(here(),graphDocs);
 }
 
 void Engine::similar(const DynArray<string>& words)
 {
     int k;
     int percent;
-    if (!parseSimilarArgs(words, k, percent))
+    if (!parseSimilarArgs(words,k,percent))
     {
         return;
     }
@@ -924,12 +924,12 @@ void Engine::similar(const DynArray<string>& words)
             int lineId;
             string author;
             string text;
-            doc->line(n, lineId, author, text);
+            doc->line(n,lineId,author,text);
             lines.add(text);
         }
-        checker.addDocument(file, nodes.get(file)->name, lines);
+        checker.addDocument(file,nodes.get(file)->name,lines);
     }
-    checker.report(k, percent, commonAncestorOf, this);
+    checker.report(k,percent,commonAncestorOf,this);
 }
 
 bool Engine::checkInvariants(InvariantFailure& fail)
@@ -948,13 +948,13 @@ bool Engine::checkInvariants(InvariantFailure& fail)
             continue;
         }
         string name=nodes.get(file)->name;
-        if (!checkText(doc->workingText(), name, "", fail) ||
-                !checkText(doc->savedText(), name, " (saved)", fail))
+        if (!checkText(doc->workingText(),name, "",fail) ||
+                !checkText(doc->savedText(),name, " (saved)",fail))
         {
             return false;
         }
-        if (!checkHistory(dag, doc->head(), doc->savedText(), name, fail) ||
-                !checkHeadFilter(doc->head(), doc->savedText(), name, fail))
+        if (!checkHistory(dag,doc->head(),doc->savedText(),name,fail) ||
+                !checkHeadFilter(doc->head(),doc->savedText(),name,fail))
         {
             return false;
         }
@@ -963,8 +963,8 @@ bool Engine::checkInvariants(InvariantFailure& fail)
         files.add(file);
         savedTexts.add(&doc->savedText());
     }
-    return checkDag(dag, heads, owners, fail)&&checkIndex(index, files, savedTexts, fail) &&
-            checkGraphs(graphs, graphDocs, fail)&&checkBlocklist(*blocklist, fail);
+    return checkDag(dag,heads,owners,fail)&&checkIndex(index,files,savedTexts,fail) &&
+            checkGraphs(graphs,graphDocs,fail)&&checkBlocklist(*blocklist,fail);
 }
 
 int Engine::openLineCount()
@@ -989,7 +989,7 @@ string Engine::openHeadName()
 
 bool Engine::hasStaged(const string& name)
 {
-    Node* node=explorer->findChild(explorer->currentFolder(), name);
+    Node* node=explorer->findChild(explorer->currentFolder(),name);
     if (node==nullptr||node->isFolder)
     {
         return false;

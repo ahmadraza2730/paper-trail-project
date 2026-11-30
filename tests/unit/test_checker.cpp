@@ -11,7 +11,7 @@ using namespace std;
 static int passed=0;
 static int failed=0;
 
-static void check(bool ok, const string& what)
+static void check(bool ok,const string& what)
 {
     if (ok)
     {
@@ -29,45 +29,45 @@ static void testText()
     DocText text;
     for (int i=1; i<=50; i++)
     {
-        text.insertAt(1+(i*7)%(text.lineCount()+1), i, "alice", "line "+to_string(i));
+        text.insertAt(1+(i*7)%(text.lineCount()+1),i, "alice", "line "+to_string(i));
     }
     for (int id=2; id<=50; id+=3)
     {
         text.erase(id);
     }
     InvariantFailure fail;
-    check(checkText(text, "a.txt", "", fail), "50 inserts and 17 erases keep the AVL tree valid");
+    check(checkText(text, "a.txt", "",fail), "50 inserts and 17 erases keep the AVL tree valid");
 
     AvlNode* node=text.at(5);
     node->size+=1;
-    check(!checkText(text, "a.txt", "", fail)&&fail.name=="avl-size",
+    check(!checkText(text, "a.txt", "",fail)&&fail.name=="avl-size",
             "a wrong subtree size is caught as avl-size ("+fail.name+")");
     check(fail.detail.find("a.txt")==0, "the detail names the document: "+fail.detail);
     node->size-=1;
 
     node->height+=5;
-    check(!checkText(text, "a.txt", "", fail)&&fail.name=="avl-height",
+    check(!checkText(text, "a.txt", "",fail)&&fail.name=="avl-height",
             "a wrong height is caught as avl-height");
     node->height-=5;
-    check(checkText(text, "a.txt", "", fail), "valid again once repaired");
+    check(checkText(text, "a.txt", "",fail), "valid again once repaired");
 }
 
 static void testHistory()
 {
     CommitDag dag;
     int nextLine=1;
-    Document* a=new Document(1, dag, nextLine, 1);
+    Document* a=new Document(1,dag,nextLine,1);
     a->add("alice", "Pancakes need eggs and flour.");
     a->add("bob", "Serve with honey.");
     a->save(3);
-    Document* b=forkDocument(*a, 2);
+    Document* b=forkDocument(*a,2);
     b->edit(2, "carol", "Serve with maple syrup.");
     b->save(5);
     a->add("alice", "Best served warm.");
     a->save(7);
     MergePlan plan;
-    planMerge(*b, *a, dag, plan);
-    applyMerge(*b, *a, plan, 9);
+    planMerge(*b,*a,dag,plan);
+    applyMerge(*b,*a,plan,9);
 
     DynArray<Commit*> heads;
     DynArray<string> owners;
@@ -76,29 +76,29 @@ static void testHistory()
     heads.add(b->head());
     owners.add("b.txt");
     InvariantFailure fail;
-    check(checkDag(dag, heads, owners, fail), "healthy DAG after save, fork and merge");
-    check(checkHistory(dag, a->head(), a->savedText(), "a.txt", fail),
+    check(checkDag(dag,heads,owners,fail), "healthy DAG after save, fork and merge");
+    check(checkHistory(dag,a->head(),a->savedText(), "a.txt",fail),
             "a.txt's saved text equals the replay of its head");
-    check(checkHeadFilter(a->head(), a->savedText(), "a.txt", fail),
+    check(checkHeadFilter(a->head(),a->savedText(), "a.txt",fail),
             "every saved token is in a.txt's head filter");
 
     DynArray<Commit*> onlyA;
     DynArray<string> onlyAOwner;
     onlyA.add(a->head());
     onlyAOwner.add("a.txt");
-    check(!checkDag(dag, onlyA, onlyAOwner, fail)&&fail.name=="dag-refcount",
+    check(!checkDag(dag,onlyA,onlyAOwner,fail)&&fail.name=="dag-refcount",
             "a missing head reference is caught as dag-refcount");
 
     a->head()->depth+=1;
-    check(!checkDag(dag, heads, owners, fail)&&fail.name=="dag-depth",
+    check(!checkDag(dag,heads,owners,fail)&&fail.name=="dag-depth",
             "a wrong depth is caught as dag-depth: "+fail.detail);
     a->head()->depth-=1;
 
     a->savedText().edit(a->savedText().at(1)->lineId, "mallory", "changed behind history's back");
-    check(!checkHistory(dag, a->head(), a->savedText(), "a.txt", fail) &&
+    check(!checkHistory(dag,a->head(),a->savedText(), "a.txt",fail) &&
                     fail.name=="saved-history",
             "saved text that differs from the replay is caught as saved-history");
-    check(!checkHeadFilter(a->head(), a->savedText(), "a.txt", fail) &&
+    check(!checkHeadFilter(a->head(),a->savedText(), "a.txt",fail) &&
                     fail.name=="bloom-false-negative",
             "a token missing from the head filter is caught: "+fail.detail);
 
@@ -110,40 +110,40 @@ static void testIndex()
 {
     BPlusTree index;
     DocText text;
-    text.insertAt(1, 1, "alice", "eggs and flour and eggs");
-    text.insertAt(2, 2, "bob", "Serve with honey");
+    text.insertAt(1,1, "alice", "eggs and flour and eggs");
+    text.insertAt(2,2, "bob", "Serve with honey");
     WordIndex& words=index.asWordIndex();
     for (int n=1; n<=text.lineCount(); n++)
     {
-        indexInsertLine(words, 7, text.at(n)->lineId, text.at(n)->text);
+        indexInsertLine(words,7,text.at(n)->lineId,text.at(n)->text);
     }
     DynArray<int> files;
     DynArray<DocText*> texts;
     files.add(7);
     texts.add(&text);
     InvariantFailure fail;
-    check(checkIndex(index, files, texts, fail), "index matches the saved text");
+    check(checkIndex(index,files,texts,fail), "index matches the saved text");
 
-    index.addPosting("ghost", 7, 99);
-    check(!checkIndex(index, files, texts, fail)&&fail.name=="index-posting",
+    index.addPosting("ghost",7,99);
+    check(!checkIndex(index,files,texts,fail)&&fail.name=="index-posting",
             "an extra posting is caught as index-posting: "+fail.detail);
-    index.removePosting("ghost", 7, 99);
+    index.removePosting("ghost",7,99);
 
-    index.removePosting("honey", 7, 2);
-    check(!checkIndex(index, files, texts, fail)&&fail.name=="index-posting",
+    index.removePosting("honey",7,2);
+    check(!checkIndex(index,files,texts,fail)&&fail.name=="index-posting",
             "a missing posting is caught as index-posting: "+fail.detail);
-    index.addPosting("honey", 7, 2);
-    check(checkIndex(index, files, texts, fail), "repaired index passes");
+    index.addPosting("honey",7,2);
+    check(checkIndex(index,files,texts,fail), "repaired index passes");
 }
 
 static void testBlocklist()
 {
-    Blocklist list(64, 3);
+    Blocklist list(64,3);
     list.block("spam");
     list.block("scam");
     list.unblock("spam");
     InvariantFailure fail;
-    check(checkBlocklist(list, fail), "blocklist after block, block, unblock is valid");
+    check(checkBlocklist(list,fail), "blocklist after block, block, unblock is valid");
 }
 
 static void testRandom()

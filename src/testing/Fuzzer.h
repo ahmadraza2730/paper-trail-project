@@ -13,4 +13,4 @@ class FuzzRandom
     int pick(int n);
 };
 
-void runFuzz(unsigned long long seed, int count);
+void runFuzz(unsigned long long seed,int count);

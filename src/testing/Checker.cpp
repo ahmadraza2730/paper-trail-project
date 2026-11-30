@@ -3,26 +3,26 @@
 
 using namespace std;
 
-static bool failWith(InvariantFailure& fail, const string& name, const string& detail)
+static bool failWith(InvariantFailure& fail,const string& name,const string& detail)
 {
     fail.name=name;
     fail.detail=detail;
     return false;
 }
 
-bool checkText(DocText& text, const string& docName, const string& which, InvariantFailure& fail)
+bool checkText(DocText& text,const string& docName,const string& which,InvariantFailure& fail)
 {
     string name;
     string detail;
-    if (!text.validate(name, detail))
+    if (!text.validate(name,detail))
     {
-        return failWith(fail, name, docName+which+", "+detail);
+        return failWith(fail,name,docName+which+", "+detail);
     }
     return true;
 }
 
-bool checkDag(const CommitDag& dag, const DynArray<Commit*>& heads,
-        const DynArray<string>& headOwners, InvariantFailure& fail)
+bool checkDag(const CommitDag& dag,const DynArray<Commit*>& heads,
+        const DynArray<string>& headOwners,InvariantFailure& fail)
 {
     int limit=dag.idLimit();
     DynArray<int> children;
@@ -38,9 +38,9 @@ bool checkDag(const CommitDag& dag, const DynArray<Commit*>& heads,
         Commit* head=heads.get(i);
         if (head==nullptr||dag.find(head->id)!=head)
         {
-            return failWith(fail, "dag-head", headOwners.get(i)+" has a head that does not exist");
+            return failWith(fail, "dag-head",headOwners.get(i)+" has a head that does not exist");
         }
-        headCount.set(head->id, headCount.get(head->id)+1);
+        headCount.set(head->id,headCount.get(head->id)+1);
     }
 
     int alive=0;
@@ -58,14 +58,14 @@ bool checkDag(const CommitDag& dag, const DynArray<Commit*>& heads,
             Commit* parent=c->parents[p];
             if (parent==nullptr||dag.find(parent->id)!=parent)
             {
-                return failWith(fail, "dag-parent", c->name()+" points at a freed parent");
+                return failWith(fail, "dag-parent",c->name()+" points at a freed parent");
             }
             if (parent->id>=c->id)
             {
                 return failWith(fail, "dag-cycle",
                         c->name()+" has parent "+parent->name()+" that is not older");
             }
-            children.set(parent->id, children.get(parent->id)+1);
+            children.set(parent->id,children.get(parent->id)+1);
             if (parent->depth+1>expectedDepth)
             {
                 expectedDepth=parent->depth+1;
@@ -103,11 +103,11 @@ bool checkDag(const CommitDag& dag, const DynArray<Commit*>& heads,
     return true;
 }
 
-bool checkHistory(const CommitDag& dag, Commit* head, DocText& saved, const string& docName,
+bool checkHistory(const CommitDag& dag,Commit* head,DocText& saved,const string& docName,
         InvariantFailure& fail)
 {
     DocText replay;
-    dag.materialize(head, replay);
+    dag.materialize(head,replay);
     if (replay.lineCount()!=saved.lineCount())
     {
         return failWith(fail, "saved-history",
@@ -129,7 +129,7 @@ bool checkHistory(const CommitDag& dag, Commit* head, DocText& saved, const stri
     return true;
 }
 
-bool checkHeadFilter(Commit* head, DocText& saved, const string& docName, InvariantFailure& fail)
+bool checkHeadFilter(Commit* head,DocText& saved,const string& docName,InvariantFailure& fail)
 {
     for (int n=1; n<=saved.lineCount(); n++)
     {
@@ -147,12 +147,12 @@ bool checkHeadFilter(Commit* head, DocText& saved, const string& docName, Invari
     return true;
 }
 
-static void countPostings(const DynArray<SearchPosting>& postings, void* context)
+static void countPostings(const DynArray<SearchPosting>& postings,void* context)
 {
     *(int*)context+=postings.size();
 }
 
-static bool hasPosting(const DynArray<SearchPosting>* list, int file, int line)
+static bool hasPosting(const DynArray<SearchPosting>* list,int file,int line)
 {
     if (list==nullptr)
     {
@@ -168,13 +168,13 @@ static bool hasPosting(const DynArray<SearchPosting>* list, int file, int line)
     return false;
 }
 
-bool checkIndex(const BPlusTree& index, const DynArray<int>& files,
-        const DynArray<DocText*>& savedTexts, InvariantFailure& fail)
+bool checkIndex(const BPlusTree& index,const DynArray<int>& files,
+        const DynArray<DocText*>& savedTexts,InvariantFailure& fail)
 {
     string why;
     if (!index.validate(why))
     {
-        return failWith(fail, "bplus-tree", why);
+        return failWith(fail, "bplus-tree",why);
     }
     int expected=0;
     for (int d=0; d<files.size(); d++)
@@ -200,7 +200,7 @@ bool checkIndex(const BPlusTree& index, const DynArray<int>& files,
                     continue;
                 }
                 expected++;
-                if (!hasPosting(index.find(tokens.get(i)), files.get(d), line->lineId))
+                if (!hasPosting(index.find(tokens.get(i)),files.get(d),line->lineId))
                 {
                     return failWith(fail, "index-posting",
                             "\""+tokens.get(i)+"\" has no posting (F" +
@@ -211,7 +211,7 @@ bool checkIndex(const BPlusTree& index, const DynArray<int>& files,
         }
     }
     int actual=0;
-    index.scanPrefix("", countPostings, &actual);
+    index.scanPrefix("",countPostings,&actual);
     if (actual!=expected)
     {
         return failWith(fail, "index-posting",
@@ -221,14 +221,14 @@ bool checkIndex(const BPlusTree& index, const DynArray<int>& files,
     return true;
 }
 
-bool checkGraphs(const LinkGraphs& graphs, const GraphDocuments& docs, InvariantFailure& fail)
+bool checkGraphs(const LinkGraphs& graphs,const GraphDocuments& docs,InvariantFailure& fail)
 {
     LinkGraphs fresh;
     fresh.rebuild(docs);
     string why;
-    if (!graphs.sameAs(fresh, docs, why))
+    if (!graphs.sameAs(fresh,docs,why))
     {
-        return failWith(fail, "link-graph", why);
+        return failWith(fail, "link-graph",why);
     }
     if (graphs.embedHasCycle(docs))
     {
@@ -237,12 +237,12 @@ bool checkGraphs(const LinkGraphs& graphs, const GraphDocuments& docs, Invariant
     return true;
 }
 
-bool checkBlocklist(const Blocklist& blocklist, InvariantFailure& fail)
+bool checkBlocklist(const Blocklist& blocklist,InvariantFailure& fail)
 {
     string why;
     if (!blocklist.validate(why))
     {
-        return failWith(fail, "blocklist", why);
+        return failWith(fail, "blocklist",why);
     }
     return true;
 }

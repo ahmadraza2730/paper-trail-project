@@ -9,7 +9,7 @@ using namespace std;
 static int passed=0;
 static int failed=0;
 
-static void check(bool ok, const string& what)
+static void check(bool ok,const string& what)
 {
     if (ok)
     {
@@ -22,7 +22,7 @@ static void check(bool ok, const string& what)
     }
 }
 
-static void checkText(const string& got, const string& expected, const string& what)
+static void checkText(const string& got,const string& expected,const string& what)
 {
     if (got==expected)
     {
@@ -79,7 +79,7 @@ class FakeIndex
     FakeIndex(const FakeIndex&)=delete;
     FakeIndex& operator=(const FakeIndex&)=delete;
 
-    void addPosting(const string& token, int file, int line)
+    void addPosting(const string& token,int file,int line)
     {
         int k=lowerBound(token);
         if (k==keys.size()||keys.get(k)!=token)
@@ -88,11 +88,11 @@ class FakeIndex
             lists.add(nullptr);
             for (int i=keys.size()-1; i>k; i--)
             {
-                keys.set(i, keys.get(i-1));
-                lists.set(i, lists.get(i-1));
+                keys.set(i,keys.get(i-1));
+                lists.set(i,lists.get(i-1));
             }
-            keys.set(k, token);
-            lists.set(k, new DynArray<SearchPosting>());
+            keys.set(k,token);
+            lists.set(k,new DynArray<SearchPosting>());
         }
         DynArray<SearchPosting>& list=*lists.get(k);
         int p=0;
@@ -104,16 +104,16 @@ class FakeIndex
         {
             return;
         }
-        SearchPosting added={file, line};
+        SearchPosting added={file,line};
         list.add(added);
         for (int i=list.size()-1; i>p; i--)
         {
-            list.set(i, list.get(i-1));
+            list.set(i,list.get(i-1));
         }
-        list.set(p, added);
+        list.set(p,added);
     }
 
-    void removePosting(const string& token, int file, int line)
+    void removePosting(const string& token,int file,int line)
     {
         int k=lowerBound(token);
         if (k==keys.size()||keys.get(k)!=token)
@@ -127,7 +127,7 @@ class FakeIndex
             {
                 for (int i=p; i+1<list.size(); i++)
                 {
-                    list.set(i, list.get(i+1));
+                    list.set(i,list.get(i+1));
                 }
                 list.remove();
                 break;
@@ -138,8 +138,8 @@ class FakeIndex
             delete lists.get(k);
             for (int i=k; i+1<keys.size(); i++)
             {
-                keys.set(i, keys.get(i+1));
-                lists.set(i, lists.get(i+1));
+                keys.set(i,keys.get(i+1));
+                lists.set(i,lists.get(i+1));
             }
             keys.remove();
             lists.remove();
@@ -157,15 +157,15 @@ class FakeIndex
         return lists.get(k);
     }
 
-    void scanPrefix(const string& prefix, PostingListFn fn, void* context) const
+    void scanPrefix(const string& prefix,PostingListFn fn,void* context) const
     {
         for (int k=lowerBound(prefix); k<keys.size(); k++)
         {
-            if (keys.get(k).compare(0, prefix.length(), prefix)!=0)
+            if (keys.get(k).compare(0,prefix.length(),prefix)!=0)
             {
                 break;
             }
-            fn(*lists.get(k), context);
+            fn(*lists.get(k),context);
         }
     }
 
@@ -196,21 +196,21 @@ class FakeIndex
     }
 };
 
-static void fakeAdd(void* c, const string& t, int f, int l)
+static void fakeAdd(void* c,const string& t,int f,int l)
 {
-    ((FakeIndex*)c)->addPosting(t, f, l);
+    ((FakeIndex*)c)->addPosting(t,f,l);
 }
-static void fakeRemove(void* c, const string& t, int f, int l)
+static void fakeRemove(void* c,const string& t,int f,int l)
 {
-    ((FakeIndex*)c)->removePosting(t, f, l);
+    ((FakeIndex*)c)->removePosting(t,f,l);
 }
-static const DynArray<SearchPosting>* fakeFind(void* c, const string& t)
+static const DynArray<SearchPosting>* fakeFind(void* c,const string& t)
 {
     return ((FakeIndex*)c)->find(t);
 }
-static void fakeScan(void* c, const string& p, PostingListFn fn, void* fc)
+static void fakeScan(void* c,const string& p,PostingListFn fn,void* fc)
 {
-    ((FakeIndex*)c)->scanPrefix(p, fn, fc);
+    ((FakeIndex*)c)->scanPrefix(p,fn,fc);
 }
 
 static WordIndex makeIndexView(FakeIndex* fake)
@@ -282,7 +282,7 @@ class FakeDocs
     FakeDocs(const FakeDocs&)=delete;
     FakeDocs& operator=(const FakeDocs&)=delete;
 
-    FakeDoc& add(int id, const string& name)
+    FakeDoc& add(int id,const string& name)
     {
         FakeDoc* d=new FakeDoc();
         d->id=id;
@@ -300,7 +300,7 @@ class FakeDocs
 
     BloomFilter* newFilter(const BloomFilter* parent)
     {
-        BloomFilter* f=parent==nullptr?new BloomFilter(32768, 3):new BloomFilter(*parent);
+        BloomFilter* f=parent==nullptr?new BloomFilter(32768,3):new BloomFilter(*parent);
         filters.add(f);
         return f;
     }
@@ -344,7 +344,7 @@ class FakeDocs
         return byId(file)->name;
     }
 
-    bool workingLine(int file, int line, int& number, string& author, string& text) const
+    bool workingLine(int file,int line,int& number,string& author,string& text) const
     {
         const FakeDoc* d=byId(file);
         for (int i=0; i<d->lineIds.size(); i++)
@@ -365,21 +365,21 @@ static int fakeLiveCount(void* c)
 {
     return ((FakeDocs*)c)->liveCount();
 }
-static int fakeLiveFileId(void* c, int i)
+static int fakeLiveFileId(void* c,int i)
 {
     return ((FakeDocs*)c)->liveFileId(i);
 }
-static const BloomFilter* fakeHeadFilter(void* c, int f)
+static const BloomFilter* fakeHeadFilter(void* c,int f)
 {
     return ((FakeDocs*)c)->headFilter(f);
 }
-static string fakeName(void* c, int f)
+static string fakeName(void* c,int f)
 {
     return ((FakeDocs*)c)->name(f);
 }
-static bool fakeWorkingLine(void* c, int f, int l, int& n, string& a, string& t)
+static bool fakeWorkingLine(void* c,int f,int l,int& n,string& a,string& t)
 {
-    return ((FakeDocs*)c)->workingLine(f, l, n, a, t);
+    return ((FakeDocs*)c)->workingLine(f,l,n,a,t);
 }
 
 static SearchDocuments makeDocsView(FakeDocs* fake)
@@ -394,23 +394,23 @@ static SearchDocuments makeDocsView(FakeDocs* fake)
     return view;
 }
 
-static void addWorkingLine(FakeDoc& d, int at, int lineId, const string& author, const string& text)
+static void addWorkingLine(FakeDoc& d,int at,int lineId,const string& author,const string& text)
 {
     d.lineIds.add(lineId);
     d.authors.add(author);
     d.texts.add(text);
     for (int i=d.lineIds.size()-1; i>at; i--)
     {
-        d.lineIds.set(i, d.lineIds.get(i-1));
-        d.authors.set(i, d.authors.get(i-1));
-        d.texts.set(i, d.texts.get(i-1));
+        d.lineIds.set(i,d.lineIds.get(i-1));
+        d.authors.set(i,d.authors.get(i-1));
+        d.texts.set(i,d.texts.get(i-1));
     }
-    d.lineIds.set(at, lineId);
-    d.authors.set(at, author);
-    d.texts.set(at, text);
+    d.lineIds.set(at,lineId);
+    d.authors.set(at,author);
+    d.texts.set(at,text);
 }
 
-static void removeWorkingLine(FakeDoc& d, int lineId)
+static void removeWorkingLine(FakeDoc& d,int lineId)
 {
     for (int i=0; i<d.lineIds.size(); i++)
     {
@@ -418,9 +418,9 @@ static void removeWorkingLine(FakeDoc& d, int lineId)
         {
             for (int j=i; j+1<d.lineIds.size(); j++)
             {
-                d.lineIds.set(j, d.lineIds.get(j+1));
-                d.authors.set(j, d.authors.get(j+1));
-                d.texts.set(j, d.texts.get(j+1));
+                d.lineIds.set(j,d.lineIds.get(j+1));
+                d.authors.set(j,d.authors.get(j+1));
+                d.texts.set(j,d.texts.get(j+1));
             }
             d.lineIds.remove();
             d.authors.remove();
@@ -430,19 +430,19 @@ static void removeWorkingLine(FakeDoc& d, int lineId)
     }
 }
 
-static void editWorkingLine(FakeDoc& d, int lineId, const string& author, const string& text)
+static void editWorkingLine(FakeDoc& d,int lineId,const string& author,const string& text)
 {
     for (int i=0; i<d.lineIds.size(); i++)
     {
         if (d.lineIds.get(i)==lineId)
         {
-            d.authors.set(i, author);
-            d.texts.set(i, text);
+            d.authors.set(i,author);
+            d.texts.set(i,text);
         }
     }
 }
 
-static void addTokens(BloomFilter* f, const string& text)
+static void addTokens(BloomFilter* f,const string& text)
 {
     DynArray<string> tokens=tokenize(text);
     for (int i=0; i<tokens.size(); i++)
@@ -458,59 +458,59 @@ static const char* MAPLE="Serve with maple syrup.";
 static const char* BERRIES="Top with berries.";
 static const char* WARM="Best served warm.";
 
-static void buildSpecState(FakeIndex& index, FakeDocs& docs)
+static void buildSpecState(FakeIndex& index,FakeDocs& docs)
 {
     FakeDoc& recipes=docs.add(1, "recipes.txt");
     FakeDoc& vegan=docs.add(2, "vegan.txt");
     FakeDoc& notes=docs.add(3, "notes.txt");
 
-    addWorkingLine(recipes, 0, 1, "alice", PANCAKES);
-    addWorkingLine(recipes, 1, 2, "bob", HONEY);
-    addWorkingLine(recipes, 2, 3, "alice", COOK);
+    addWorkingLine(recipes,0,1, "alice",PANCAKES);
+    addWorkingLine(recipes,1,2, "bob",HONEY);
+    addWorkingLine(recipes,2,3, "alice",COOK);
     BloomFilter* c2=docs.newFilter(nullptr);
-    indexInsertLine(index, 1, 1, PANCAKES);
-    indexInsertLine(index, 1, 2, HONEY);
-    indexInsertLine(index, 1, 3, COOK);
-    addTokens(c2, PANCAKES);
-    addTokens(c2, HONEY);
-    addTokens(c2, COOK);
+    indexInsertLine(index,1,1,PANCAKES);
+    indexInsertLine(index,1,2,HONEY);
+    indexInsertLine(index,1,3,COOK);
+    addTokens(c2,PANCAKES);
+    addTokens(c2,HONEY);
+    addTokens(c2,COOK);
     recipes.head=c2;
 
-    addWorkingLine(vegan, 0, 1, "alice", PANCAKES);
-    addWorkingLine(vegan, 1, 2, "bob", HONEY);
-    addWorkingLine(vegan, 2, 3, "alice", COOK);
-    indexInsertLine(index, 2, 1, PANCAKES);
-    indexInsertLine(index, 2, 2, HONEY);
-    indexInsertLine(index, 2, 3, COOK);
+    addWorkingLine(vegan,0,1, "alice",PANCAKES);
+    addWorkingLine(vegan,1,2, "bob",HONEY);
+    addWorkingLine(vegan,2,3, "alice",COOK);
+    indexInsertLine(index,2,1,PANCAKES);
+    indexInsertLine(index,2,2,HONEY);
+    indexInsertLine(index,2,3,COOK);
     vegan.head=c2;
 
-    editWorkingLine(vegan, 2, "carol", MAPLE);
-    addWorkingLine(vegan, 3, 4, "carol", BERRIES);
+    editWorkingLine(vegan,2, "carol",MAPLE);
+    addWorkingLine(vegan,3,4, "carol",BERRIES);
     BloomFilter* c3=docs.newFilter(c2);
-    indexEditLine(index, 2, 2, HONEY, MAPLE);
-    indexInsertLine(index, 2, 4, BERRIES);
-    addTokens(c3, MAPLE);
-    addTokens(c3, BERRIES);
+    indexEditLine(index,2,2,HONEY,MAPLE);
+    indexInsertLine(index,2,4,BERRIES);
+    addTokens(c3,MAPLE);
+    addTokens(c3,BERRIES);
     vegan.head=c3;
 
-    addWorkingLine(recipes, 3, 5, "alice", WARM);
+    addWorkingLine(recipes,3,5, "alice",WARM);
     BloomFilter* c4=docs.newFilter(c2);
-    indexInsertLine(index, 1, 5, WARM);
-    addTokens(c4, WARM);
+    indexInsertLine(index,1,5,WARM);
+    addTokens(c4,WARM);
     recipes.head=c4;
 
-    addWorkingLine(notes, 0, 6, "alice", "Hi.");
+    addWorkingLine(notes,0,6, "alice", "Hi.");
     BloomFilter* n2=docs.newFilter(nullptr);
-    indexInsertLine(index, 3, 6, "Hi.");
+    indexInsertLine(index,3,6, "Hi.");
     addTokens(n2, "Hi.");
     notes.head=n2;
 }
 
-static string captureSearch(const string& term, const WordIndex& index, const SearchDocuments& docs)
+static string captureSearch(const string& term,const WordIndex& index,const SearchDocuments& docs)
 {
     ostringstream out;
     streambuf* old=cout.rdbuf(out.rdbuf());
-    runSearch(term, index, docs);
+    runSearch(term,index,docs);
     cout.rdbuf(old);
     return out.str();
 }
@@ -519,14 +519,14 @@ static void testSpecTranscript()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
 
-    checkText(captureSearch("honey", index, docs),
+    checkText(captureSearch("honey",index,docs),
             "recipes.txt:2 [bob] Serve with honey.\n"
             "1 match in 1 document (bloom: 2 of 3 documents passed)\n",
             "search honey (spec 5.7.2)");
 
-    checkText(captureSearch("pan*", index, docs),
+    checkText(captureSearch("pan*",index,docs),
             "recipes.txt:1 [alice] Pancakes need eggs and flour.\n"
             "vegan.txt:1 [alice] Pancakes need eggs and flour.\n"
             "2 matches in 2 documents (bloom: skipped for prefix queries)\n",
@@ -537,7 +537,7 @@ static void testFalsePositiveExplained()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
     check(docs.headFilter(2)->mightContain("honey"), "vegan.txt filter passes honey (copied from c2)");
     check(!docs.headFilter(3)->mightContain("honey"), "notes.txt filter rejects honey");
     check(index.postingsText("honey")=="(1,2)", "B+ tree has no honey posting for vegan.txt");
@@ -546,11 +546,11 @@ static void testFalsePositiveExplained()
 static void testEditUpdatesIndex()
 {
     FakeIndex index;
-    indexInsertLine(index, 1, 2, HONEY);
-    indexInsertLine(index, 2, 2, HONEY);
+    indexInsertLine(index,1,2,HONEY);
+    indexInsertLine(index,2,2,HONEY);
     check(index.postingsText("honey")=="(1,2) (2,2)", "before c3: honey -> (F1,L2) (F2,L2)");
 
-    indexEditLine(index, 2, 2, HONEY, MAPLE);
+    indexEditLine(index,2,2,HONEY,MAPLE);
     check(index.postingsText("honey")=="(1,2)", "after: honey -> (F1,L2)");
     check(index.postingsText("maple")=="(2,2)", "after: maple -> (F2,L2)");
     check(index.postingsText("syrup")=="(2,2)", "after: syrup -> (F2,L2)");
@@ -562,8 +562,8 @@ static void testDeleteUpdatesIndex()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
-    indexDeleteLine(index, 2, 4, BERRIES);
+    buildSpecState(index,docs);
+    indexDeleteLine(index,2,4,BERRIES);
     check(!index.hasKey("berries"), "berries key goes when its list empties");
     check(!index.hasKey("top"), "top key goes when its list empties");
     check(index.postingsText("with")=="(1,2) (2,2)", "with keeps its other postings");
@@ -572,9 +572,9 @@ static void testDeleteUpdatesIndex()
 static void testRepeatedWordInLine()
 {
     FakeIndex index;
-    indexInsertLine(index, 1, 1, "Honey, honey, HONEY!");
+    indexInsertLine(index,1,1, "Honey, honey, HONEY!");
     check(index.postingsText("honey")=="(1,1)", "repeated word gives one posting");
-    indexDeleteLine(index, 1, 1, "Honey, honey, HONEY!");
+    indexDeleteLine(index,1,1, "Honey, honey, HONEY!");
     check(!index.hasKey("honey"), "deleting the line removes it");
 }
 
@@ -582,10 +582,10 @@ static void testSavedTextOnly()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
 
-    editWorkingLine(docs.doc(3), 6, "bob", "Maple.");
-    checkText(captureSearch("maple", index, docs),
+    editWorkingLine(docs.doc(3),6, "bob", "Maple.");
+    checkText(captureSearch("maple",index,docs),
             "vegan.txt:2 [carol] Serve with maple syrup.\n"
             "1 match in 1 document (bloom: 1 of 3 documents passed)\n",
             "unsaved maple is not found");
@@ -595,11 +595,11 @@ static void testWorkingLineNumberAndText()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
 
-    addWorkingLine(docs.doc(1), 0, 7, "dave", "Breakfast.");
-    editWorkingLine(docs.doc(1), 2, "dave", "Serve with honey and jam.");
-    checkText(captureSearch("honey", index, docs),
+    addWorkingLine(docs.doc(1),0,7, "dave", "Breakfast.");
+    editWorkingLine(docs.doc(1),2, "dave", "Serve with honey and jam.");
+    checkText(captureSearch("honey",index,docs),
             "recipes.txt:3 [dave] Serve with honey and jam.\n"
             "1 match in 1 document (bloom: 2 of 3 documents passed)\n",
             "prints the current line number, author and text");
@@ -609,9 +609,9 @@ static void testStagedDeleteSkipped()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
-    removeWorkingLine(docs.doc(1), 2);
-    checkText(captureSearch("honey", index, docs), "no matches\n",
+    buildSpecState(index,docs);
+    removeWorkingLine(docs.doc(1),2);
+    checkText(captureSearch("honey",index,docs), "no matches\n",
             "posting of a staged delete is skipped");
 }
 
@@ -619,16 +619,16 @@ static void testBinnedDocumentsFiltered()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
     docs.doc(1).live=false;
 
-    checkText(captureSearch("pan*", index, docs),
+    checkText(captureSearch("pan*",index,docs),
             "vegan.txt:1 [alice] Pancakes need eggs and flour.\n"
             "1 match in 1 document (bloom: skipped for prefix queries)\n",
             "prefix search skips binned documents");
-    checkText(captureSearch("honey", index, docs), "no matches\n",
+    checkText(captureSearch("honey",index,docs), "no matches\n",
             "word search skips binned documents");
-    checkText(captureSearch("pancakes", index, docs),
+    checkText(captureSearch("pancakes",index,docs),
             "vegan.txt:1 [alice] Pancakes need eggs and flour.\n"
             "1 match in 1 document (bloom: 1 of 2 documents passed)\n",
             "bloom count is over live documents");
@@ -638,13 +638,13 @@ static void testAllFiltersReject()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
+    buildSpecState(index,docs);
     index.lookups=0;
-    checkText(captureSearch("zebra", index, docs), "no matches\n", "word nobody has");
+    checkText(captureSearch("zebra",index,docs), "no matches\n", "word nobody has");
     check(index.lookups==0, "B+ tree is skipped when every filter rejects");
 
     index.lookups=0;
-    captureSearch("honey", index, docs);
+    captureSearch("honey",index,docs);
     check(index.lookups==1, "one B+ tree lookup when a filter passes");
 }
 
@@ -652,16 +652,16 @@ static void testNoDocuments()
 {
     FakeIndex index;
     FakeDocs docs;
-    checkText(captureSearch("honey", index, docs), "no matches\n", "no documents, word");
-    checkText(captureSearch("h*", index, docs), "no matches\n", "no documents, prefix");
+    checkText(captureSearch("honey",index,docs), "no matches\n", "no documents, word");
+    checkText(captureSearch("h*",index,docs), "no matches\n", "no documents, prefix");
 }
 
 static void testPrefixMergesKeys()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
-    checkText(captureSearch("s*", index, docs),
+    buildSpecState(index,docs);
+    checkText(captureSearch("s*",index,docs),
             "recipes.txt:2 [bob] Serve with honey.\n"
             "recipes.txt:3 [alice] Cook five minutes per side.\n"
             "recipes.txt:4 [alice] Best served warm.\n"
@@ -669,7 +669,7 @@ static void testPrefixMergesKeys()
             "vegan.txt:3 [alice] Cook five minutes per side.\n"
             "5 matches in 2 documents (bloom: skipped for prefix queries)\n",
             "search s*");
-    checkText(captureSearch("ma*", index, docs),
+    checkText(captureSearch("ma*",index,docs),
             "vegan.txt:2 [carol] Serve with maple syrup.\n"
             "1 match in 1 document (bloom: skipped for prefix queries)\n",
             "search ma*");
@@ -680,16 +680,16 @@ static void testPrefixRemovesDuplicates()
     FakeIndex index;
     FakeDocs docs;
     FakeDoc& d=docs.add(1, "a.txt");
-    addWorkingLine(d, 0, 1, "alice", "Pan, pancake and pancakes.");
+    addWorkingLine(d,0,1, "alice", "Pan, pancake and pancakes.");
     BloomFilter* f=docs.newFilter(nullptr);
     addTokens(f, "Pan, pancake and pancakes.");
     d.head=f;
-    indexInsertLine(index, 1, 1, "Pan, pancake and pancakes.");
-    checkText(captureSearch("pan*", index, docs),
+    indexInsertLine(index,1,1, "Pan, pancake and pancakes.");
+    checkText(captureSearch("pan*",index,docs),
             "a.txt:1 [alice] Pan, pancake and pancakes.\n"
             "1 match in 1 document (bloom: skipped for prefix queries)\n",
             "a line matching three keys is printed once");
-    checkText(captureSearch("pancake", index, docs),
+    checkText(captureSearch("pancake",index,docs),
             "a.txt:1 [alice] Pan, pancake and pancakes.\n"
             "1 match in 1 document (bloom: 1 of 1 document passed)\n",
             "exact word does not match longer keys");
@@ -699,10 +699,10 @@ static void testCaseIsIgnored()
 {
     FakeIndex index;
     FakeDocs docs;
-    buildSpecState(index, docs);
-    check(captureSearch("HONEY", index, docs)==captureSearch("honey", index, docs),
+    buildSpecState(index,docs);
+    check(captureSearch("HONEY",index,docs)==captureSearch("honey",index,docs),
             "search HONEY = search honey");
-    check(captureSearch("PAN*", index, docs)==captureSearch("pan*", index, docs),
+    check(captureSearch("PAN*",index,docs)==captureSearch("pan*",index,docs),
             "search PAN* = search pan*");
 }
 
@@ -714,16 +714,16 @@ static void testTermParsing()
     FakeDocs docs;
     for (int i=0; i<badCount; i++)
     {
-        checkText(captureSearch(bad[i], index, docs),
+        checkText(captureSearch(bad[i],index,docs),
                 "error: search takes one word or a prefix ending in *\n",
                 string("malformed term \"")+bad[i]+"\"");
     }
 
     string term;
     bool isPrefix=true;
-    check(parseSearchTerm("Honey", term, isPrefix)&&term=="honey"&&!isPrefix, "word is lowercased");
-    check(parseSearchTerm("C3", term, isPrefix)&&term=="c3"&&!isPrefix, "digits are allowed");
-    check(parseSearchTerm("p*", term, isPrefix)&&term=="p"&&isPrefix, "one-character prefix");
+    check(parseSearchTerm("Honey",term,isPrefix)&&term=="honey"&&!isPrefix, "word is lowercased");
+    check(parseSearchTerm("C3",term,isPrefix)&&term=="c3"&&!isPrefix, "digits are allowed");
+    check(parseSearchTerm("p*",term,isPrefix)&&term=="p"&&isPrefix, "one-character prefix");
 }
 
 int main()

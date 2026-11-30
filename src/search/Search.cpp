@@ -4,7 +4,7 @@
 
 using namespace std;
 
-static bool hasToken(const DynArray<string>& tokens, const string& token)
+static bool hasToken(const DynArray<string>& tokens,const string& token)
 {
     for (int i=0; i<tokens.size(); i++)
     {
@@ -22,7 +22,7 @@ static DynArray<string> distinctTokens(const string& text)
     DynArray<string> distinct;
     for (int i=0; i<all.size(); i++)
     {
-        if (!hasToken(distinct, all.get(i)))
+        if (!hasToken(distinct,all.get(i)))
         {
             distinct.add(all.get(i));
         }
@@ -30,41 +30,41 @@ static DynArray<string> distinctTokens(const string& text)
     return distinct;
 }
 
-void indexInsertLine(WordIndex& index, int file, int line, const string& text)
+void indexInsertLine(WordIndex& index,int file,int line,const string& text)
 {
     DynArray<string> tokens=distinctTokens(text);
     for (int i=0; i<tokens.size(); i++)
     {
-        index.addPosting(tokens.get(i), file, line);
+        index.addPosting(tokens.get(i),file,line);
     }
 }
 
-void indexDeleteLine(WordIndex& index, int file, int line, const string& oldText)
+void indexDeleteLine(WordIndex& index,int file,int line,const string& oldText)
 {
     DynArray<string> tokens=distinctTokens(oldText);
     for (int i=0; i<tokens.size(); i++)
     {
-        index.removePosting(tokens.get(i), file, line);
+        index.removePosting(tokens.get(i),file,line);
     }
 }
 
-void indexEditLine(WordIndex& index, int file, int line, const string& oldText,
+void indexEditLine(WordIndex& index,int file,int line,const string& oldText,
         const string& newText)
 {
     DynArray<string> oldTokens=distinctTokens(oldText);
     DynArray<string> newTokens=distinctTokens(newText);
     for (int i=0; i<oldTokens.size(); i++)
     {
-        if (!hasToken(newTokens, oldTokens.get(i)))
+        if (!hasToken(newTokens,oldTokens.get(i)))
         {
-            index.removePosting(oldTokens.get(i), file, line);
+            index.removePosting(oldTokens.get(i),file,line);
         }
     }
     for (int i=0; i<newTokens.size(); i++)
     {
-        if (!hasToken(oldTokens, newTokens.get(i)))
+        if (!hasToken(oldTokens,newTokens.get(i)))
         {
-            index.addPosting(newTokens.get(i), file, line);
+            index.addPosting(newTokens.get(i),file,line);
         }
     }
 }
@@ -83,7 +83,7 @@ static char toLower(char c)
     return c;
 }
 
-bool parseSearchTerm(const string& raw, string& term, bool& isPrefix)
+bool parseSearchTerm(const string& raw,string& term,bool& isPrefix)
 {
     int n=(int)raw.length();
     isPrefix=n>0&&raw[n-1]=='*';
@@ -105,7 +105,7 @@ bool parseSearchTerm(const string& raw, string& term, bool& isPrefix)
     return true;
 }
 
-static bool comesBefore(const SearchPosting& a, const SearchPosting& b)
+static bool comesBefore(const SearchPosting& a,const SearchPosting& b)
 {
     if (a.file!=b.file)
     {
@@ -114,20 +114,20 @@ static bool comesBefore(const SearchPosting& a, const SearchPosting& b)
     return a.line<b.line;
 }
 
-static bool samePosting(const SearchPosting& a, const SearchPosting& b)
+static bool samePosting(const SearchPosting& a,const SearchPosting& b)
 {
     return a.file==b.file&&a.line==b.line;
 }
 
-static void mergeInto(DynArray<SearchPosting>& result, const DynArray<SearchPosting>& list)
+static void mergeInto(DynArray<SearchPosting>& result,const DynArray<SearchPosting>& list)
 {
     DynArray<SearchPosting> merged;
     int i=0;
     int j=0;
     while (i<result.size()||j<list.size())
     {
-        SearchPosting next={0, 0};
-        if (j==list.size()||(i<result.size()&&!comesBefore(list.get(j), result.get(i))))
+        SearchPosting next={0,0};
+        if (j==list.size()||(i<result.size()&&!comesBefore(list.get(j),result.get(i))))
         {
             next=result.get(i);
             i++;
@@ -137,7 +137,7 @@ static void mergeInto(DynArray<SearchPosting>& result, const DynArray<SearchPost
             next=list.get(j);
             j++;
         }
-        if (merged.isEmpty()||!samePosting(merged.get(merged.size()-1), next))
+        if (merged.isEmpty()||!samePosting(merged.get(merged.size()-1),next))
         {
             merged.add(next);
         }
@@ -145,19 +145,19 @@ static void mergeInto(DynArray<SearchPosting>& result, const DynArray<SearchPost
     result=merged;
 }
 
-static void collectPrefixList(const DynArray<SearchPosting>& postings, void* context)
+static void collectPrefixList(const DynArray<SearchPosting>& postings,void* context)
 {
     DynArray<SearchPosting>* result=(DynArray<SearchPosting>*)context;
-    mergeInto(*result, postings);
+    mergeInto(*result,postings);
 }
 
-static string plural(int count, const string& word, const string& words)
+static string plural(int count,const string& word,const string& words)
 {
     return count==1?word:words;
 }
 
-static void printMatches(const DynArray<SearchPosting>& postings, const DynArray<int>& allowed,
-        const SearchDocuments& docs, const string& bloomNote)
+static void printMatches(const DynArray<SearchPosting>& postings,const DynArray<int>& allowed,
+        const SearchDocuments& docs,const string& bloomNote)
 {
     int matches=0;
     int documents=0;
@@ -177,7 +177,7 @@ static void printMatches(const DynArray<SearchPosting>& postings, const DynArray
         int number=0;
         string author;
         string text;
-        if (!docs.workingLine(p.file, p.line, number, author, text))
+        if (!docs.workingLine(p.file,p.line,number,author,text))
         {
             continue;
         }
@@ -198,7 +198,7 @@ static void printMatches(const DynArray<SearchPosting>& postings, const DynArray
          << plural(documents, " document", " documents")<<" (bloom: "<<bloomNote<<")"<<endl;
 }
 
-static void searchWord(const string& word, const WordIndex& index, const SearchDocuments& docs)
+static void searchWord(const string& word,const WordIndex& index,const SearchDocuments& docs)
 {
     DynArray<int> passed;
     int live=docs.liveCount();
@@ -224,10 +224,10 @@ static void searchWord(const string& word, const WordIndex& index, const SearchD
     }
     string note=to_string(passed.size())+" of "+to_string(live) +
             plural(live, " document", " documents")+" passed";
-    printMatches(*found, passed, docs, note);
+    printMatches(*found,passed,docs,note);
 }
 
-static void searchPrefix(const string& prefix, const WordIndex& index, const SearchDocuments& docs)
+static void searchPrefix(const string& prefix,const WordIndex& index,const SearchDocuments& docs)
 {
     DynArray<int> live;
     for (int i=0; i<docs.liveCount(); i++)
@@ -235,25 +235,25 @@ static void searchPrefix(const string& prefix, const WordIndex& index, const Sea
         live.add(docs.liveFileId(i));
     }
     DynArray<SearchPosting> postings;
-    index.scanPrefix(prefix, collectPrefixList, &postings);
-    printMatches(postings, live, docs, "skipped for prefix queries");
+    index.scanPrefix(prefix,collectPrefixList,&postings);
+    printMatches(postings,live,docs, "skipped for prefix queries");
 }
 
-void runSearch(const string& raw, const WordIndex& index, const SearchDocuments& docs)
+void runSearch(const string& raw,const WordIndex& index,const SearchDocuments& docs)
 {
     string term;
     bool isPrefix=false;
-    if (!parseSearchTerm(raw, term, isPrefix))
+    if (!parseSearchTerm(raw,term,isPrefix))
     {
         cout<<"error: search takes one word or a prefix ending in *"<<endl;
         return;
     }
     if (isPrefix)
     {
-        searchPrefix(term, index, docs);
+        searchPrefix(term,index,docs);
     }
     else
     {
-        searchWord(term, index, docs);
+        searchWord(term,index,docs);
     }
 }

@@ -11,8 +11,8 @@ AncestorStamps::AncestorStamps()
     counter=0;
 }
 
-int AncestorStamps::stampAncestors(Commit* start, int idLimit, DynArray<Commit*>& reached,
-        int alsoSeen, DynArray<Commit*>& common)
+int AncestorStamps::stampAncestors(Commit* start,int idLimit,DynArray<Commit*>& reached,
+        int alsoSeen,DynArray<Commit*>& common)
 {
     while (stamp.size()<idLimit)
     {
@@ -22,7 +22,7 @@ int AncestorStamps::stampAncestors(Commit* start, int idLimit, DynArray<Commit*>
     int mine=counter;
 
     Stack<Commit*> pending;
-    stamp.set(start->id, mine);
+    stamp.set(start->id,mine);
     pending.push(start);
     while (!pending.isEmpty())
     {
@@ -36,7 +36,7 @@ int AncestorStamps::stampAncestors(Commit* start, int idLimit, DynArray<Commit*>
             {
                 continue;
             }
-            stamp.set(parent->id, mine);
+            stamp.set(parent->id,mine);
             if (alsoSeen!=0&&old==alsoSeen)
             {
                 common.add(parent);
@@ -53,16 +53,16 @@ int AncestorStamps::newTraversal()
     return counter;
 }
 
-void AncestorStamps::mark(const Commit* commit, int traversal)
+void AncestorStamps::mark(const Commit* commit,int traversal)
 {
     while (stamp.size()<=commit->id)
     {
         stamp.add(0);
     }
-    stamp.set(commit->id, traversal);
+    stamp.set(commit->id,traversal);
 }
 
-bool AncestorStamps::reachedBy(const Commit* commit, int traversal) const
+bool AncestorStamps::reachedBy(const Commit* commit,int traversal) const
 {
     if (commit->id>=stamp.size())
     {
@@ -71,12 +71,12 @@ bool AncestorStamps::reachedBy(const Commit* commit, int traversal) const
     return stamp.get(commit->id)==traversal;
 }
 
-static bool newerFirst(Commit* const& a, Commit* const& b)
+static bool newerFirst(Commit* const& a,Commit* const& b)
 {
     return a->id>b->id;
 }
 
-void lowestCommonAncestor(AncestorStamps& stamps, const CommitDag& dag, Commit* a, Commit* b,
+void lowestCommonAncestor(AncestorStamps& stamps,const CommitDag& dag,Commit* a,Commit* b,
         CommonAncestorResult& result)
 {
     result.lca=nullptr;
@@ -85,12 +85,12 @@ void lowestCommonAncestor(AncestorStamps& stamps, const CommitDag& dag, Commit* 
 
     DynArray<Commit*> fromA;
     DynArray<Commit*> unused;
-    int stampA=stamps.stampAncestors(a, dag.idLimit(), fromA, 0, unused);
+    int stampA=stamps.stampAncestors(a,dag.idLimit(),fromA,0,unused);
 
     DynArray<Commit*> fromB;
     DynArray<Commit*> common;
-    bool bWasStampedByA=stamps.reachedBy(b, stampA);
-    int stampB=stamps.stampAncestors(b, dag.idLimit(), fromB, stampA, common);
+    bool bWasStampedByA=stamps.reachedBy(b,stampA);
+    int stampB=stamps.stampAncestors(b,dag.idLimit(),fromB,stampA,common);
     if (bWasStampedByA)
     {
         common.add(b);
@@ -108,7 +108,7 @@ void lowestCommonAncestor(AncestorStamps& stamps, const CommitDag& dag, Commit* 
 
     for (int i=0; i<fromA.size(); i++)
     {
-        if (stamps.reachedBy(fromA.get(i), stampA))
+        if (stamps.reachedBy(fromA.get(i),stampA))
         {
             result.aheadA.add(fromA.get(i));
         }
@@ -116,18 +116,18 @@ void lowestCommonAncestor(AncestorStamps& stamps, const CommitDag& dag, Commit* 
     int commonStamp=stamps.newTraversal();
     for (int i=0; i<common.size(); i++)
     {
-        stamps.mark(common.get(i), commonStamp);
+        stamps.mark(common.get(i),commonStamp);
     }
     for (int i=0; i<fromB.size(); i++)
     {
-        if (!stamps.reachedBy(fromB.get(i), commonStamp))
+        if (!stamps.reachedBy(fromB.get(i),commonStamp))
         {
             result.aheadB.add(fromB.get(i));
         }
     }
     (void)stampB;
-    insertionSort(result.aheadA, newerFirst);
-    insertionSort(result.aheadB, newerFirst);
+    insertionSort(result.aheadA,newerFirst);
+    insertionSort(result.aheadB,newerFirst);
 }
 
 static string commitAuthors(const Commit* commit)
@@ -194,7 +194,7 @@ void printLog(Commit* head)
     }
 }
 
-bool printView(Commit* head, const string& commitName, const string& docName)
+bool printView(Commit* head,const string& commitName,const string& docName)
 {
     Commit* target=head;
     while (target!=nullptr&&target->name()!=commitName)
@@ -237,7 +237,7 @@ bool printView(Commit* head, const string& commitName, const string& docName)
     return true;
 }
 
-static void printAhead(const string& name, const DynArray<Commit*>& ahead)
+static void printAhead(const string& name,const DynArray<Commit*>& ahead)
 {
     cout<<name<<" is "<<ahead.size()<<(ahead.size()==1?" commit":" commits")
          << " ahead";
@@ -257,11 +257,11 @@ static void printAhead(const string& name, const DynArray<Commit*>& ahead)
     cout<<endl;
 }
 
-bool printCommon(AncestorStamps& stamps, const CommitDag& dag, Commit* headA, const string& nameA,
-        Commit* headB, const string& nameB)
+bool printCommon(AncestorStamps& stamps,const CommitDag& dag,Commit* headA,const string& nameA,
+        Commit* headB,const string& nameB)
 {
     CommonAncestorResult result;
-    lowestCommonAncestor(stamps, dag, headA, headB, result);
+    lowestCommonAncestor(stamps,dag,headA,headB,result);
     if (result.lca==nullptr)
     {
         cout<<"error: "<<nameA<<" and "<<nameB<<" share no common ancestor"<<endl;
@@ -269,7 +269,7 @@ bool printCommon(AncestorStamps& stamps, const CommitDag& dag, Commit* headA, co
     }
     cout<<"common ancestor: "<<result.lca->name()<<" (depth "<<result.lca->depth<<")"
          << endl;
-    printAhead(nameA, result.aheadA);
-    printAhead(nameB, result.aheadB);
+    printAhead(nameA,result.aheadA);
+    printAhead(nameB,result.aheadB);
     return true;
 }

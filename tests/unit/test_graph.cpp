@@ -8,7 +8,7 @@ using namespace std;
 static int passed=0;
 static int failed=0;
 
-static void check(bool ok, const string& what)
+static void check(bool ok,const string& what)
 {
     if (ok)
     {
@@ -21,7 +21,7 @@ static void check(bool ok, const string& what)
     }
 }
 
-static void checkText(const string& got, const string& expected, const string& what)
+static void checkText(const string& got,const string& expected,const string& what)
 {
     if (got==expected)
     {
@@ -86,7 +86,7 @@ class FakeDocs
         return nullptr;
     }
 
-    FakeDoc& add(int id, const string& path)
+    FakeDoc& add(int id,const string& path)
     {
         FakeDoc* d=new FakeDoc();
         d->id=id;
@@ -147,7 +147,7 @@ class FakeDocs
         return byId(file)->saved.size();
     }
 
-    string savedLine(int file, int i) const
+    string savedLine(int file,int i) const
     {
         return byId(file)->saved.get(i);
     }
@@ -157,7 +157,7 @@ class FakeDocs
         return byId(file)->workTexts.size();
     }
 
-    void workingLine(int file, int i, string& author, string& text) const
+    void workingLine(int file,int i,string& author,string& text) const
     {
         author=byId(file)->workAuthors.get(i);
         text=byId(file)->workTexts.get(i);
@@ -168,33 +168,33 @@ static int fakeLiveCount(void* c)
 {
     return ((FakeDocs*)c)->liveCount();
 }
-static int fakeLiveFileId(void* c, int i)
+static int fakeLiveFileId(void* c,int i)
 {
     return ((FakeDocs*)c)->liveFileId(i);
 }
-static int fakeFindLive(void* c, const string& p)
+static int fakeFindLive(void* c,const string& p)
 {
     return ((FakeDocs*)c)->findLive(p);
 }
-static string fakePath(void* c, int f)
+static string fakePath(void* c,int f)
 {
     return ((FakeDocs*)c)->path(f);
 }
-static int fakeSavedLineCount(void* c, int f)
+static int fakeSavedLineCount(void* c,int f)
 {
     return ((FakeDocs*)c)->savedLineCount(f);
 }
-static string fakeSavedLine(void* c, int f, int i)
+static string fakeSavedLine(void* c,int f,int i)
 {
-    return ((FakeDocs*)c)->savedLine(f, i);
+    return ((FakeDocs*)c)->savedLine(f,i);
 }
-static int fakeWorkingLineCount(void* c, int f)
+static int fakeWorkingLineCount(void* c,int f)
 {
     return ((FakeDocs*)c)->workingLineCount(f);
 }
-static void fakeWorkingLine(void* c, int f, int i, string& a, string& t)
+static void fakeWorkingLine(void* c,int f,int i,string& a,string& t)
 {
-    ((FakeDocs*)c)->workingLine(f, i, a, t);
+    ((FakeDocs*)c)->workingLine(f,i,a,t);
 }
 
 static GraphDocuments makeView(FakeDocs* fake)
@@ -212,15 +212,15 @@ static GraphDocuments makeView(FakeDocs* fake)
     return view;
 }
 
-static void newDoc(LinkGraphs& g, FakeDocs& docs, int id, const string& path)
+static void newDoc(LinkGraphs& g,FakeDocs& docs,int id,const string& path)
 {
-    docs.add(id, path);
-    g.addDocument(id, docs);
+    docs.add(id,path);
+    g.addDocument(id,docs);
 }
 
-static void forkDoc(LinkGraphs& g, FakeDocs& docs, int from, int id, const string& path)
+static void forkDoc(LinkGraphs& g,FakeDocs& docs,int from,int id,const string& path)
 {
-    FakeDoc& d=docs.add(id, path);
+    FakeDoc& d=docs.add(id,path);
     FakeDoc* src=docs.byId(from);
     for (int i=0; i<src->saved.size(); i++)
     {
@@ -228,34 +228,34 @@ static void forkDoc(LinkGraphs& g, FakeDocs& docs, int from, int id, const strin
         d.workAuthors.add(src->workAuthors.get(i));
         d.workTexts.add(src->workTexts.get(i));
     }
-    g.addDocument(id, docs);
+    g.addDocument(id,docs);
 }
 
-static void rmDoc(LinkGraphs& g, FakeDocs& docs, int id)
+static void rmDoc(LinkGraphs& g,FakeDocs& docs,int id)
 {
-    g.removeDocument(id, docs);
+    g.removeDocument(id,docs);
     docs.byId(id)->live=false;
 }
 
-static void restoreDoc(LinkGraphs& g, FakeDocs& docs, int id)
+static void restoreDoc(LinkGraphs& g,FakeDocs& docs,int id)
 {
     docs.byId(id)->live=true;
-    g.addDocument(id, docs);
+    g.addDocument(id,docs);
 }
 
-static bool saveOne(LinkGraphs& g, FakeDocs& docs, int id, const SavedChange& change,
+static bool saveOne(LinkGraphs& g,FakeDocs& docs,int id,const SavedChange& change,
         const string& action="save")
 {
     DynArray<SavedChange> changes;
     changes.add(change);
-    return g.applySavedOps(id, changes, action, docs);
+    return g.applySavedOps(id,changes,action,docs);
 }
 
-static bool saveAdd(LinkGraphs& g, FakeDocs& docs, int id, const string& author,
+static bool saveAdd(LinkGraphs& g,FakeDocs& docs,int id,const string& author,
         const string& text)
 {
-    SavedChange change={"", text};
-    if (!saveOne(g, docs, id, change))
+    SavedChange change={"",text};
+    if (!saveOne(g,docs,id,change))
     {
         return false;
     }
@@ -266,32 +266,32 @@ static bool saveAdd(LinkGraphs& g, FakeDocs& docs, int id, const string& author,
     return true;
 }
 
-static bool saveEdit(LinkGraphs& g, FakeDocs& docs, int id, int i, const string& text)
+static bool saveEdit(LinkGraphs& g,FakeDocs& docs,int id,int i,const string& text)
 {
     FakeDoc* d=docs.byId(id);
-    SavedChange change={d->saved.get(i), text};
-    if (!saveOne(g, docs, id, change))
+    SavedChange change={d->saved.get(i),text};
+    if (!saveOne(g,docs,id,change))
     {
         return false;
     }
-    d->saved.set(i, text);
-    d->workTexts.set(i, text);
+    d->saved.set(i,text);
+    d->workTexts.set(i,text);
     return true;
 }
 
-static bool saveDelete(LinkGraphs& g, FakeDocs& docs, int id, int i)
+static bool saveDelete(LinkGraphs& g,FakeDocs& docs,int id,int i)
 {
     FakeDoc* d=docs.byId(id);
     SavedChange change={d->saved.get(i), ""};
-    if (!saveOne(g, docs, id, change))
+    if (!saveOne(g,docs,id,change))
     {
         return false;
     }
     for (int j=i; j+1<d->saved.size(); j++)
     {
-        d->saved.set(j, d->saved.get(j+1));
-        d->workAuthors.set(j, d->workAuthors.get(j+1));
-        d->workTexts.set(j, d->workTexts.get(j+1));
+        d->saved.set(j,d->saved.get(j+1));
+        d->workAuthors.set(j,d->workAuthors.get(j+1));
+        d->workTexts.set(j,d->workTexts.get(j+1));
     }
     d->saved.remove();
     d->workAuthors.remove();
@@ -308,14 +308,14 @@ static bool saveDelete(LinkGraphs& g, FakeDocs& docs, int id, int i)
         return out.str();                         \
     }()
 
-static void checkMatchesRebuild(const LinkGraphs& g, const FakeDocs& docs, const string& what)
+static void checkMatchesRebuild(const LinkGraphs& g,const FakeDocs& docs,const string& what)
 {
     LinkGraphs fresh;
     fresh.rebuild(docs);
     string why="";
-    bool same=g.sameAs(fresh, docs, why);
-    check(same, what+": graphs equal a rebuild ("+why+")");
-    check(!g.embedHasCycle(docs), what+": embed graph has no cycle");
+    bool same=g.sameAs(fresh,docs,why);
+    check(same,what+": graphs equal a rebuild ("+why+")");
+    check(!g.embedHasCycle(docs),what+": embed graph has no cycle");
 }
 
 enum
@@ -329,21 +329,21 @@ enum
     GHOST
 };
 
-static void buildFood(LinkGraphs& g, FakeDocs& docs)
+static void buildFood(LinkGraphs& g,FakeDocs& docs)
 {
-    newDoc(g, docs, BREAKFAST, "/food/breakfast.txt");
-    newDoc(g, docs, RECIPES, "/food/recipes.txt");
-    newDoc(g, docs, SHOPPING, "/food/shopping.txt");
-    newDoc(g, docs, MARKET, "/food/market.txt");
-    newDoc(g, docs, DESSERT, "/food/dessert.txt");
-    newDoc(g, docs, NOTES, "/food/notes.txt");
-    saveAdd(g, docs, BREAKFAST, "alice", "See [[recipes.txt]].");
-    saveAdd(g, docs, RECIPES, "alice", "Before: [[breakfast.txt]]");
-    saveAdd(g, docs, RECIPES, "alice", "Buy at [[shopping.txt]]");
-    saveAdd(g, docs, SHOPPING, "bob", "Go to [[market.txt]]");
-    saveAdd(g, docs, MARKET, "bob", "Open daily.");
-    saveAdd(g, docs, DESSERT, "carol", "Try [[recipes.txt]].");
-    saveAdd(g, docs, NOTES, "carol", "Ask [[ghost.txt]]");
+    newDoc(g,docs,BREAKFAST, "/food/breakfast.txt");
+    newDoc(g,docs,RECIPES, "/food/recipes.txt");
+    newDoc(g,docs,SHOPPING, "/food/shopping.txt");
+    newDoc(g,docs,MARKET, "/food/market.txt");
+    newDoc(g,docs,DESSERT, "/food/dessert.txt");
+    newDoc(g,docs,NOTES, "/food/notes.txt");
+    saveAdd(g,docs,BREAKFAST, "alice", "See [[recipes.txt]].");
+    saveAdd(g,docs,RECIPES, "alice", "Before: [[breakfast.txt]]");
+    saveAdd(g,docs,RECIPES, "alice", "Buy at [[shopping.txt]]");
+    saveAdd(g,docs,SHOPPING, "bob", "Go to [[market.txt]]");
+    saveAdd(g,docs,MARKET, "bob", "Open daily.");
+    saveAdd(g,docs,DESSERT, "carol", "Try [[recipes.txt]].");
+    saveAdd(g,docs,NOTES, "carol", "Ask [[ghost.txt]]");
 }
 
 static string joined(const DynArray<string>& list)
@@ -389,37 +389,37 @@ static void testSpecLinkTranscript()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food", docs)), "breakfast.txt\ndessert.txt\n",
+    buildFood(g,docs);
+    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food",docs)), "breakfast.txt\ndessert.txt\n",
             "backlinks (spec 5.8)");
-    checkText(CAPTURE(g.runRelated(RECIPES, "2", "/food", docs)),
+    checkText(CAPTURE(g.runRelated(RECIPES, "2", "/food",docs)),
             "1 breakfast.txt\n1 shopping.txt\n2 market.txt\n", "related 2 (spec 5.8)");
-    checkText(CAPTURE(g.runBroken("/food", docs)), "notes.txt -> ghost.txt (link)\n",
+    checkText(CAPTURE(g.runBroken("/food",docs)), "notes.txt -> ghost.txt (link)\n",
             "broken (spec 5.8)");
-    checkText(CAPTURE(g.runOrphans("/food", docs)), "dessert.txt\nnotes.txt\n",
+    checkText(CAPTURE(g.runOrphans("/food",docs)), "dessert.txt\nnotes.txt\n",
             "orphans (spec 5.8)");
     check(g.linksOut(RECIPES)==2&&g.backlinkCount(RECIPES)==2, "status line counts");
     check(g.linksOut(NOTES)==0, "an unresolved link is not an edge");
-    checkMatchesRebuild(g, docs, "spec 5.8");
+    checkMatchesRebuild(g,docs, "spec 5.8");
 }
 
 static void testRelatedHops()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    checkText(CAPTURE(g.runRelated(RECIPES, "1", "/food", docs)),
+    buildFood(g,docs);
+    checkText(CAPTURE(g.runRelated(RECIPES, "1", "/food",docs)),
             "1 breakfast.txt\n1 shopping.txt\n", "related 1 stops at distance 1");
-    checkText(CAPTURE(g.runRelated(RECIPES, "0", "/food", docs)), "", "related 0 prints nothing");
-    checkText(CAPTURE(g.runRelated(RECIPES, "9", "/food", docs)),
+    checkText(CAPTURE(g.runRelated(RECIPES, "0", "/food",docs)), "", "related 0 prints nothing");
+    checkText(CAPTURE(g.runRelated(RECIPES, "9", "/food",docs)),
             "1 breakfast.txt\n1 shopping.txt\n2 market.txt\n",
             "related past the end; the cycle back to recipes is skipped");
-    checkText(CAPTURE(g.runRelated(MARKET, "3", "/food", docs)), "", "no outgoing links");
+    checkText(CAPTURE(g.runRelated(MARKET, "3", "/food",docs)), "", "no outgoing links");
     const char* bad[]={"", "x", "-1", "1.5", "2a", "9999999999"};
     for (int i=0; i<6; i++)
     {
-        checkText(CAPTURE(g.runRelated(RECIPES, bad[i], "/food", docs)),
-                "error: usage: related <h>\n", string("related \"")+bad[i]+"\"");
+        checkText(CAPTURE(g.runRelated(RECIPES,bad[i], "/food",docs)),
+                "error: usage: related <h>\n",string("related \"")+bad[i]+"\"");
     }
 }
 
@@ -427,31 +427,31 @@ static void testCountsAndRemoval()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    saveEdit(g, docs, DESSERT, 0, "Try [[recipes.txt]] or [[recipes.txt]].");
-    check(g.linkGraph().edgeCount(DESSERT, RECIPES)==2, "two links in one line give count 2");
-    saveEdit(g, docs, DESSERT, 0, "Try [[recipes.txt]].");
-    check(g.linkGraph().edgeCount(DESSERT, RECIPES)==1, "an edit takes the count to 1");
-    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food", docs)), "breakfast.txt\ndessert.txt\n",
+    buildFood(g,docs);
+    saveEdit(g,docs,DESSERT,0, "Try [[recipes.txt]] or [[recipes.txt]].");
+    check(g.linkGraph().edgeCount(DESSERT,RECIPES)==2, "two links in one line give count 2");
+    saveEdit(g,docs,DESSERT,0, "Try [[recipes.txt]].");
+    check(g.linkGraph().edgeCount(DESSERT,RECIPES)==1, "an edit takes the count to 1");
+    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food",docs)), "breakfast.txt\ndessert.txt\n",
             "the edge keeps its place in the backlinks");
-    saveDelete(g, docs, DESSERT, 0);
-    check(g.linkGraph().edgeCount(DESSERT, RECIPES)==0, "deleting the line removes the edge");
-    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food", docs)), "breakfast.txt\n",
+    saveDelete(g,docs,DESSERT,0);
+    check(g.linkGraph().edgeCount(DESSERT,RECIPES)==0, "deleting the line removes the edge");
+    checkText(CAPTURE(g.runBacklinks(RECIPES, "/food",docs)), "breakfast.txt\n",
             "dessert.txt is no longer a backlink");
-    checkMatchesRebuild(g, docs, "counts and removal");
+    checkMatchesRebuild(g,docs, "counts and removal");
 }
 
 static void testEditKeepsOrder()
 {
     LinkGraphs g;
     FakeDocs docs;
-    newDoc(g, docs, 1, "/a.txt");
-    newDoc(g, docs, 2, "/b.txt");
-    newDoc(g, docs, 3, "/c.txt");
-    saveAdd(g, docs, 1, "x", "[[b.txt]]");
-    saveAdd(g, docs, 1, "x", "[[c.txt]]");
-    saveEdit(g, docs, 1, 0, "Now [[b.txt]] again");
-    checkText(CAPTURE(g.runRelated(1, "1", "/", docs)), "1 b.txt\n1 c.txt\n",
+    newDoc(g,docs,1, "/a.txt");
+    newDoc(g,docs,2, "/b.txt");
+    newDoc(g,docs,3, "/c.txt");
+    saveAdd(g,docs,1, "x", "[[b.txt]]");
+    saveAdd(g,docs,1, "x", "[[c.txt]]");
+    saveEdit(g,docs,1,0, "Now [[b.txt]] again");
+    checkText(CAPTURE(g.runRelated(1, "1", "/",docs)), "1 b.txt\n1 c.txt\n",
             "outgoing edges stay in creation order");
 }
 
@@ -459,99 +459,99 @@ static void testHealing()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    newDoc(g, docs, GHOST, "/food/ghost.txt");
-    checkText(CAPTURE(g.runBroken("/food", docs)), "", "new ghost.txt heals the link");
-    checkText(CAPTURE(g.runBacklinks(GHOST, "/food", docs)), "notes.txt\n", "ghost backlinks");
-    checkMatchesRebuild(g, docs, "after healing");
+    buildFood(g,docs);
+    newDoc(g,docs,GHOST, "/food/ghost.txt");
+    checkText(CAPTURE(g.runBroken("/food",docs)), "", "new ghost.txt heals the link");
+    checkText(CAPTURE(g.runBacklinks(GHOST, "/food",docs)), "notes.txt\n", "ghost backlinks");
+    checkMatchesRebuild(g,docs, "after healing");
 
-    rmDoc(g, docs, MARKET);
-    checkText(CAPTURE(g.runBroken("/food", docs)), "shopping.txt -> market.txt (link)\n",
+    rmDoc(g,docs,MARKET);
+    checkText(CAPTURE(g.runBroken("/food",docs)), "shopping.txt -> market.txt (link)\n",
             "rm makes links to it unresolved");
-    checkText(CAPTURE(g.runRelated(RECIPES, "5", "/food", docs)),
+    checkText(CAPTURE(g.runRelated(RECIPES, "5", "/food",docs)),
             "1 breakfast.txt\n1 shopping.txt\n", "a binned document is out of the graph");
-    checkMatchesRebuild(g, docs, "after rm");
+    checkMatchesRebuild(g,docs, "after rm");
 
-    restoreDoc(g, docs, MARKET);
-    checkText(CAPTURE(g.runBroken("/food", docs)), "", "restore heals it again");
-    checkText(CAPTURE(g.runBacklinks(MARKET, "/food", docs)), "shopping.txt\n",
+    restoreDoc(g,docs,MARKET);
+    checkText(CAPTURE(g.runBroken("/food",docs)), "", "restore heals it again");
+    checkText(CAPTURE(g.runBacklinks(MARKET, "/food",docs)), "shopping.txt\n",
             "market backlinks after restore");
-    checkMatchesRebuild(g, docs, "after restore");
+    checkMatchesRebuild(g,docs, "after restore");
 }
 
 static void testRmRestoreOwnLinks()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    rmDoc(g, docs, RECIPES);
-    checkText(CAPTURE(g.runBroken("/food", docs)),
+    buildFood(g,docs);
+    rmDoc(g,docs,RECIPES);
+    checkText(CAPTURE(g.runBroken("/food",docs)),
             "breakfast.txt -> recipes.txt (link)\n"
             "dessert.txt -> recipes.txt (link)\n"
             "notes.txt -> ghost.txt (link)\n",
             "broken in FileID order after rm recipes");
-    checkText(CAPTURE(g.runBacklinks(SHOPPING, "/food", docs)), "",
+    checkText(CAPTURE(g.runBacklinks(SHOPPING, "/food",docs)), "",
             "recipes' outgoing links are gone");
-    restoreDoc(g, docs, RECIPES);
-    checkText(CAPTURE(g.runRelated(RECIPES, "1", "/food", docs)),
+    restoreDoc(g,docs,RECIPES);
+    checkText(CAPTURE(g.runRelated(RECIPES, "1", "/food",docs)),
             "1 breakfast.txt\n1 shopping.txt\n", "restore rescans its saved text");
-    check(g.linkGraph().edgeCount(DESSERT, RECIPES)==1, "backlinks come back");
-    checkMatchesRebuild(g, docs, "rm and restore recipes");
+    check(g.linkGraph().edgeCount(DESSERT,RECIPES)==1, "backlinks come back");
+    checkMatchesRebuild(g,docs, "rm and restore recipes");
 }
 
 static void testFolderRm()
 {
     LinkGraphs g;
     FakeDocs docs;
-    newDoc(g, docs, 1, "/box/a.txt");
-    newDoc(g, docs, 2, "/box/b.txt");
-    newDoc(g, docs, 3, "/c.txt");
-    saveAdd(g, docs, 1, "x", "[[b.txt]]");
-    saveAdd(g, docs, 3, "x", "[[/box/a.txt]] [[/box/b.txt]]");
-    rmDoc(g, docs, 1);
-    rmDoc(g, docs, 2);
-    checkText(CAPTURE(g.runBroken("/", docs)),
+    newDoc(g,docs,1, "/box/a.txt");
+    newDoc(g,docs,2, "/box/b.txt");
+    newDoc(g,docs,3, "/c.txt");
+    saveAdd(g,docs,1, "x", "[[b.txt]]");
+    saveAdd(g,docs,3, "x", "[[/box/a.txt]] [[/box/b.txt]]");
+    rmDoc(g,docs,1);
+    rmDoc(g,docs,2);
+    checkText(CAPTURE(g.runBroken("/",docs)),
             "c.txt -> /box/a.txt (link)\nc.txt -> /box/b.txt (link)\n",
             "only live documents are listed by broken");
-    checkMatchesRebuild(g, docs, "folder rm");
-    restoreDoc(g, docs, 2);
-    restoreDoc(g, docs, 1);
-    checkText(CAPTURE(g.runBroken("/", docs)), "", "folder restore heals everything");
-    check(g.linkGraph().edgeCount(1, 2)==1, "a.txt -> b.txt is back");
-    checkText(CAPTURE(g.runBacklinks(2, "/", docs)), "c.txt\n/box/a.txt\n",
+    checkMatchesRebuild(g,docs, "folder rm");
+    restoreDoc(g,docs,2);
+    restoreDoc(g,docs,1);
+    checkText(CAPTURE(g.runBroken("/",docs)), "", "folder restore heals everything");
+    check(g.linkGraph().edgeCount(1,2)==1, "a.txt -> b.txt is back");
+    checkText(CAPTURE(g.runBacklinks(2, "/",docs)), "c.txt\n/box/a.txt\n",
             "other folders print the full path; backlinks in creation order");
-    checkMatchesRebuild(g, docs, "folder restore");
+    checkMatchesRebuild(g,docs, "folder restore");
 }
 
 static void testFork()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildFood(g, docs);
-    forkDoc(g, docs, RECIPES, 8, "/food/vegan.txt");
-    checkText(CAPTURE(g.runRelated(8, "1", "/food", docs)), "1 breakfast.txt\n1 shopping.txt\n",
+    buildFood(g,docs);
+    forkDoc(g,docs,RECIPES,8, "/food/vegan.txt");
+    checkText(CAPTURE(g.runRelated(8, "1", "/food",docs)), "1 breakfast.txt\n1 shopping.txt\n",
             "a fork gets copies of the outgoing links");
-    checkText(CAPTURE(g.runBacklinks(SHOPPING, "/food", docs)), "recipes.txt\nvegan.txt\n",
+    checkText(CAPTURE(g.runBacklinks(SHOPPING, "/food",docs)), "recipes.txt\nvegan.txt\n",
             "and appears in the targets' backlinks");
-    checkText(CAPTURE(g.runOrphans("/food", docs)), "dessert.txt\nnotes.txt\nvegan.txt\n",
+    checkText(CAPTURE(g.runOrphans("/food",docs)), "dessert.txt\nnotes.txt\nvegan.txt\n",
             "a fresh fork has no backlinks");
-    checkMatchesRebuild(g, docs, "fork");
+    checkMatchesRebuild(g,docs, "fork");
 }
 
 static void testSelfLinkAndAbsolute()
 {
     LinkGraphs g;
     FakeDocs docs;
-    newDoc(g, docs, 1, "/notes.txt");
-    newDoc(g, docs, 2, "/uni/notes.txt");
-    saveAdd(g, docs, 1, "x", "Me: [[notes.txt]], uni: [[/uni/notes.txt]]");
-    check(g.linkGraph().edgeCount(1, 1)==1, "a self-link is an edge");
-    check(g.linkGraph().edgeCount(1, 2)==1, "an absolute link");
-    checkText(CAPTURE(g.runRelated(1, "3", "/", docs)), "1 /uni/notes.txt\n",
+    newDoc(g,docs,1, "/notes.txt");
+    newDoc(g,docs,2, "/uni/notes.txt");
+    saveAdd(g,docs,1, "x", "Me: [[notes.txt]], uni: [[/uni/notes.txt]]");
+    check(g.linkGraph().edgeCount(1,1)==1, "a self-link is an edge");
+    check(g.linkGraph().edgeCount(1,2)==1, "an absolute link");
+    checkText(CAPTURE(g.runRelated(1, "3", "/",docs)), "1 /uni/notes.txt\n",
             "the start is never printed, even with a self-link");
-    rmDoc(g, docs, 1);
+    rmDoc(g,docs,1);
     check(g.linkGraph().incoming(2).isEmpty(), "rm of a self-linking document");
-    checkMatchesRebuild(g, docs, "self link");
+    checkMatchesRebuild(g,docs, "self link");
 }
 
 enum
@@ -562,43 +562,43 @@ enum
     LUNCH
 };
 
-static void buildMenu(LinkGraphs& g, FakeDocs& docs)
+static void buildMenu(LinkGraphs& g,FakeDocs& docs)
 {
-    newDoc(g, docs, MENU, "/menu.txt");
-    newDoc(g, docs, STARTERS, "/starters.txt");
-    newDoc(g, docs, SAUCES, "/sauces.txt");
-    newDoc(g, docs, LUNCH, "/lunch.txt");
-    saveAdd(g, docs, MENU, "alice", "Today's menu:");
-    saveAdd(g, docs, MENU, "alice", "{{embed:starters.txt}}");
-    saveAdd(g, docs, MENU, "bob", "Dessert: ice cream.");
-    saveAdd(g, docs, STARTERS, "bob", "Soup of the day.");
-    saveAdd(g, docs, STARTERS, "bob", "{{embed:sauces.txt}}");
-    saveAdd(g, docs, SAUCES, "carol", "Mint chutney.");
+    newDoc(g,docs,MENU, "/menu.txt");
+    newDoc(g,docs,STARTERS, "/starters.txt");
+    newDoc(g,docs,SAUCES, "/sauces.txt");
+    newDoc(g,docs,LUNCH, "/lunch.txt");
+    saveAdd(g,docs,MENU, "alice", "Today's menu:");
+    saveAdd(g,docs,MENU, "alice", "{{embed:starters.txt}}");
+    saveAdd(g,docs,MENU, "bob", "Dessert: ice cream.");
+    saveAdd(g,docs,STARTERS, "bob", "Soup of the day.");
+    saveAdd(g,docs,STARTERS, "bob", "{{embed:sauces.txt}}");
+    saveAdd(g,docs,SAUCES, "carol", "Mint chutney.");
 }
 
 static void testSpecEmbedTranscript()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildMenu(g, docs);
+    buildMenu(g,docs);
     bool ok=true;
-    checkText(CAPTURE(ok=g.checkEmbed(SAUCES, "menu.txt", docs)),
+    checkText(CAPTURE(ok=g.checkEmbed(SAUCES, "menu.txt",docs)),
             "error: embed rejected, it would create a cycle\n"
             "  menu.txt -> starters.txt -> sauces.txt -> menu.txt\n",
             "embed menu.txt from sauces.txt (spec 5.9)");
     check(!ok, "the embed is rejected");
 
-    checkText(CAPTURE(ok=g.checkEmbed(LUNCH, "sauces.txt", docs)), "",
+    checkText(CAPTURE(ok=g.checkEmbed(LUNCH, "sauces.txt",docs)), "",
             "embed sauces.txt from lunch.txt prints nothing");
     check(ok, "the embed is accepted");
 
-    checkText(CAPTURE(ok=saveAdd(g, docs, SAUCES, "carol", "{{embed:menu.txt}}")),
+    checkText(CAPTURE(ok=saveAdd(g,docs,SAUCES, "carol", "{{embed:menu.txt}}")),
             "error: save rejected, it would create an embed cycle\n"
             "  menu.txt -> starters.txt -> sauces.txt -> menu.txt\n",
             "save with a hand-typed cycle (spec 5.9)");
     check(!ok, "the save is rejected");
     check(g.embedGraph().outgoing(SAUCES).isEmpty(), "nothing was added");
-    checkMatchesRebuild(g, docs, "rejected save");
+    checkMatchesRebuild(g,docs, "rejected save");
 
     string shown="";
     FakeDoc* menu=docs.byId(MENU);
@@ -606,7 +606,7 @@ static void testSpecEmbedTranscript()
     {
         shown+=CAPTURE(cout<<(i+1)<<" ["<<menu->workAuthors.get(i)<<"] "
                               << menu->workTexts.get(i)<<endl;
-                g.printEmbeds(MENU, menu->workTexts.get(i), docs));
+                g.printEmbeds(MENU,menu->workTexts.get(i),docs));
     }
     checkText(shown,
             "1 [alice] Today's menu:\n"
@@ -623,16 +623,16 @@ static void testSelfEmbed()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildMenu(g, docs);
+    buildMenu(g,docs);
     bool ok=true;
-    checkText(CAPTURE(ok=g.checkEmbed(MENU, "menu.txt", docs)),
+    checkText(CAPTURE(ok=g.checkEmbed(MENU, "menu.txt",docs)),
             "error: embed rejected, it would create a cycle\n  menu.txt -> menu.txt\n",
             "embedding a document in itself");
     check(!ok, "self embed rejected");
-    checkText(CAPTURE(ok=g.checkEmbed(MENU, "bad name", docs)),
+    checkText(CAPTURE(ok=g.checkEmbed(MENU, "bad name",docs)),
             "error: invalid name \"bad name\"\n", "embed with an invalid name");
     check(!ok, "invalid name rejected");
-    checkText(CAPTURE(ok=g.checkEmbed(MENU, "later.txt", docs)), "",
+    checkText(CAPTURE(ok=g.checkEmbed(MENU, "later.txt",docs)), "",
             "embedding a document that does not exist yet");
     check(ok, "a missing target is allowed");
 }
@@ -641,7 +641,7 @@ static void testMergeAndBatch()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildMenu(g, docs);
+    buildMenu(g,docs);
     DynArray<SavedChange> changes;
     SavedChange link={"", "See [[lunch.txt]]"};
     SavedChange fine={"", "{{embed:lunch.txt}}"};
@@ -650,7 +650,7 @@ static void testMergeAndBatch()
     changes.add(fine);
     changes.add(loop);
     bool ok=true;
-    checkText(CAPTURE(ok=g.applySavedOps(SAUCES, changes, "merge", docs)),
+    checkText(CAPTURE(ok=g.applySavedOps(SAUCES,changes, "merge",docs)),
             "error: merge rejected, it would create an embed cycle\n"
             "  starters.txt -> sauces.txt -> starters.txt\n",
             "merge wording");
@@ -659,8 +659,8 @@ static void testMergeAndBatch()
             "one failure rejects the whole merge");
 
     changes.remove();
-    check(g.applySavedOps(SAUCES, changes, "merge", docs), "without the cycle the merge passes");
-    check(g.linkGraph().edgeCount(SAUCES, LUNCH)==1&&g.embedGraph().edgeCount(SAUCES, LUNCH)==1,
+    check(g.applySavedOps(SAUCES,changes, "merge",docs), "without the cycle the merge passes");
+    check(g.linkGraph().edgeCount(SAUCES,LUNCH)==1&&g.embedGraph().edgeCount(SAUCES,LUNCH)==1,
             "both edges added");
 }
 
@@ -668,44 +668,44 @@ static void testExistingEmbedNotACycle()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildMenu(g, docs);
-    check(saveAdd(g, docs, MENU, "alice", "{{embed:starters.txt}}"), "a second embed of the same doc");
-    check(g.embedGraph().edgeCount(MENU, STARTERS)==2, "embed count 2");
-    check(g.checkEmbed(MENU, "sauces.txt", docs), "menu may embed sauces too (no path back)");
-    checkMatchesRebuild(g, docs, "repeat embed");
+    buildMenu(g,docs);
+    check(saveAdd(g,docs,MENU, "alice", "{{embed:starters.txt}}"), "a second embed of the same doc");
+    check(g.embedGraph().edgeCount(MENU,STARTERS)==2, "embed count 2");
+    check(g.checkEmbed(MENU, "sauces.txt",docs), "menu may embed sauces too (no path back)");
+    checkMatchesRebuild(g,docs, "repeat embed");
 }
 
 static void testEmbedHealAndBroken()
 {
     LinkGraphs g;
     FakeDocs docs;
-    newDoc(g, docs, 1, "/a.txt");
-    saveAdd(g, docs, 1, "x", "{{embed:b.txt}} and [[b.txt]]");
-    checkText(CAPTURE(g.runBroken("/", docs)), "a.txt -> b.txt (link)\na.txt -> b.txt (embed)\n",
+    newDoc(g,docs,1, "/a.txt");
+    saveAdd(g,docs,1, "x", "{{embed:b.txt}} and [[b.txt]]");
+    checkText(CAPTURE(g.runBroken("/",docs)), "a.txt -> b.txt (link)\na.txt -> b.txt (embed)\n",
             "broken lists links then embeds");
-    newDoc(g, docs, 2, "/b.txt");
-    check(g.embedGraph().edgeCount(1, 2)==1&&g.linkGraph().edgeCount(1, 2)==1,
+    newDoc(g,docs,2, "/b.txt");
+    check(g.embedGraph().edgeCount(1,2)==1&&g.linkGraph().edgeCount(1,2)==1,
             "new b.txt heals both");
-    checkText(CAPTURE(g.runOrphans("/", docs)), "a.txt\n", "embeds do not count for orphans");
-    checkMatchesRebuild(g, docs, "embed heal");
+    checkText(CAPTURE(g.runOrphans("/",docs)), "a.txt\n", "embeds do not count for orphans");
+    checkMatchesRebuild(g,docs, "embed heal");
 }
 
 static void testShowSafetyNet()
 {
     LinkGraphs g;
     FakeDocs docs;
-    buildMenu(g, docs);
+    buildMenu(g,docs);
     FakeDoc* sauces=docs.byId(SAUCES);
     sauces->workAuthors.add("carol");
     sauces->workTexts.add("{{embed:menu.txt}}");
-    checkText(CAPTURE(g.printEmbeds(MENU, "{{embed:starters.txt}}", docs)),
+    checkText(CAPTURE(g.printEmbeds(MENU, "{{embed:starters.txt}}",docs)),
             "    [bob] Soup of the day.\n"
             "    [bob] {{embed:sauces.txt}}\n"
             "        [carol] Mint chutney.\n"
             "        [carol] {{embed:menu.txt}}\n"
             "            [embed cycle skipped]\n",
             "a document already being expanded is skipped");
-    checkText(CAPTURE(g.printEmbeds(MENU, "{{embed:ghost.txt}}", docs)), "",
+    checkText(CAPTURE(g.printEmbeds(MENU, "{{embed:ghost.txt}}",docs)), "",
             "an unresolved embed shows nothing");
 }
 
@@ -715,20 +715,20 @@ static void testShowDepthLimit()
     FakeDocs docs;
     for (int i=1; i<=10; i++)
     {
-        newDoc(g, docs, i, "/d"+to_string(i)+".txt");
+        newDoc(g,docs,i, "/d"+to_string(i)+".txt");
     }
     for (int i=10; i>=1; i--)
     {
-        saveAdd(g, docs, i, "x", i<10?"{{embed:d"+to_string(i+1)+".txt}}":"end");
+        saveAdd(g,docs,i, "x",i<10?"{{embed:d"+to_string(i+1)+".txt}}":"end");
     }
-    string shown=CAPTURE(g.printEmbeds(1, "{{embed:d2.txt}}", docs));
+    string shown=CAPTURE(g.printEmbeds(1, "{{embed:d2.txt}}",docs));
     string expected="";
     for (int level=1; level<=8; level++)
     {
         expected+=string(4*level, ' ')+"[x] {{embed:d"+to_string(level+2)+".txt}}\n";
     }
-    checkText(shown, expected, "nesting stops after 8 levels");
-    checkMatchesRebuild(g, docs, "embed chain");
+    checkText(shown,expected, "nesting stops after 8 levels");
+    checkMatchesRebuild(g,docs, "embed chain");
 }
 
 static void testLongChainDfs()
@@ -737,36 +737,36 @@ static void testLongChainDfs()
     FakeDocs docs;
     for (int i=1; i<=50; i++)
     {
-        newDoc(g, docs, i, "/c"+to_string(i)+".txt");
+        newDoc(g,docs,i, "/c"+to_string(i)+".txt");
     }
     for (int i=1; i<50; i++)
     {
-        saveAdd(g, docs, i, "x", "{{embed:c"+to_string(i+1)+".txt}}");
+        saveAdd(g,docs,i, "x", "{{embed:c"+to_string(i+1)+".txt}}");
     }
     DynArray<int> path;
-    check(g.embedGraph().reaches(1, 50, path)&&path.size()==50, "DFS finds the whole chain");
-    check(!g.embedGraph().reaches(50, 1, path)&&path.isEmpty(), "no way back");
+    check(g.embedGraph().reaches(1,50,path)&&path.size()==50, "DFS finds the whole chain");
+    check(!g.embedGraph().reaches(50,1,path)&&path.isEmpty(), "no way back");
     bool ok=true;
-    string out=CAPTURE(ok=g.checkEmbed(50, "c1.txt", docs));
+    string out=CAPTURE(ok=g.checkEmbed(50, "c1.txt",docs));
     check(!ok, "closing the chain is rejected");
     check(out.find("c1.txt -> c2.txt")!=string::npos &&
                     out.find("c50.txt -> c1.txt\n")!=string::npos,
             "the printed cycle goes all the way round");
-    checkMatchesRebuild(g, docs, "long chain");
+    checkMatchesRebuild(g,docs, "long chain");
 }
 
 static void testDfsPicksFirstEdge()
 {
     LinkGraphs g;
     FakeDocs docs;
-    newDoc(g, docs, 1, "/x.txt");
-    newDoc(g, docs, 2, "/a.txt");
-    newDoc(g, docs, 3, "/b.txt");
-    newDoc(g, docs, 4, "/c.txt");
-    saveAdd(g, docs, 2, "y", "{{embed:b.txt}} {{embed:c.txt}}");
-    saveAdd(g, docs, 3, "y", "{{embed:x.txt}}");
-    saveAdd(g, docs, 4, "y", "{{embed:x.txt}}");
-    checkText(CAPTURE(g.checkEmbed(1, "a.txt", docs)),
+    newDoc(g,docs,1, "/x.txt");
+    newDoc(g,docs,2, "/a.txt");
+    newDoc(g,docs,3, "/b.txt");
+    newDoc(g,docs,4, "/c.txt");
+    saveAdd(g,docs,2, "y", "{{embed:b.txt}} {{embed:c.txt}}");
+    saveAdd(g,docs,3, "y", "{{embed:x.txt}}");
+    saveAdd(g,docs,4, "y", "{{embed:x.txt}}");
+    checkText(CAPTURE(g.checkEmbed(1, "a.txt",docs)),
             "error: embed rejected, it would create a cycle\n"
             "  a.txt -> b.txt -> x.txt -> a.txt\n",
             "DFS order is deterministic");

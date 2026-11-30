@@ -10,7 +10,7 @@ static const int SHINGLE_WIDTH=3;
 static const int BITS_PER_SHINGLE=10;
 static const int BLOOM_HASHES=7;
 
-static int compareScores(const Score& x, const Score& y)
+static int compareScores(const Score& x,const Score& y)
 {
     long long left=(long long)x.hits*y.total;
     long long right=(long long)y.hits*x.total;
@@ -25,9 +25,9 @@ static int compareScores(const Score& x, const Score& y)
     return 0;
 }
 
-static Score largerScore(const Score& x, const Score& y)
+static Score largerScore(const Score& x,const Score& y)
 {
-    if (compareScores(x, y)>=0)
+    if (compareScores(x,y)>=0)
     {
         return x;
     }
@@ -36,7 +36,7 @@ static Score largerScore(const Score& x, const Score& y)
 
 bool SimilarPair::operator<(const SimilarPair& other) const
 {
-    int c=compareScores(bloom, other.bloom);
+    int c=compareScores(bloom,other.bloom);
     if (c!=0)
     {
         return c<0;
@@ -57,7 +57,7 @@ DynArray<string> makeShingles(const DynArray<string>& lines)
     }
 
     DynArray<string> shingles;
-    HashMap<string, bool> seen;
+    HashMap<string,bool> seen;
     for (int i=0; i+SHINGLE_WIDTH<=tokens.size(); i++)
     {
         string shingle=tokens.get(i);
@@ -67,7 +67,7 @@ DynArray<string> makeShingles(const DynArray<string>& lines)
         }
         if (!seen.contains(shingle))
         {
-            seen.put(shingle, true);
+            seen.put(shingle,true);
             shingles.add(shingle);
         }
     }
@@ -85,7 +85,7 @@ int percentOf(const Score& s)
     return (int)(top/bottom);
 }
 
-DynArray<SimilarPair> topPairs(const DynArray<SimilarPair>& candidates, int k)
+DynArray<SimilarPair> topPairs(const DynArray<SimilarPair>& candidates,int k)
 {
     MinHeap<SimilarPair> heap;
     for (int i=0; i<candidates.size(); i++)
@@ -95,7 +95,7 @@ DynArray<SimilarPair> topPairs(const DynArray<SimilarPair>& candidates, int k)
         {
             heap.add(pair);
         }
-        else if (compareScores(pair.bloom, heap.peekMin().bloom)>0)
+        else if (compareScores(pair.bloom,heap.peekMin().bloom)>0)
         {
             heap.removeMin();
             heap.add(pair);
@@ -110,12 +110,12 @@ DynArray<SimilarPair> topPairs(const DynArray<SimilarPair>& candidates, int k)
     }
     for (int i=count-1; i>=0; i--)
     {
-        best.set(i, heap.removeMin());
+        best.set(i,heap.removeMin());
     }
     return best;
 }
 
-static bool readNumber(const string& text, int& value)
+static bool readNumber(const string& text,int& value)
 {
     if (text.length()==0||text.length()>9)
     {
@@ -133,14 +133,14 @@ static bool readNumber(const string& text, int& value)
     return true;
 }
 
-bool parseSimilarArgs(const DynArray<string>& words, int& k, int& percent)
+bool parseSimilarArgs(const DynArray<string>& words,int& k,int& percent)
 {
     if (words.size()<2||words.size()>3)
     {
         cout<<"error: usage: similar <k> [percent]"<<endl;
         return false;
     }
-    if (!readNumber(words.get(1), k)||k<1)
+    if (!readNumber(words.get(1),k)||k<1)
     {
         cout<<"error: k must be a whole number of at least 1"<<endl;
         return false;
@@ -148,7 +148,7 @@ bool parseSimilarArgs(const DynArray<string>& words, int& k, int& percent)
     percent=80;
     if (words.size()==3)
     {
-        if (!readNumber(words.get(2), percent)||percent>100)
+        if (!readNumber(words.get(2),percent)||percent>100)
         {
             cout<<"error: percent must be a whole number from 0 to 100"<<endl;
             return false;
@@ -171,7 +171,7 @@ SimilarityChecker::~SimilarityChecker()
     }
 }
 
-void SimilarityChecker::addDocument(int fileId, const string& name, const DynArray<string>& lines)
+void SimilarityChecker::addDocument(int fileId,const string& name,const DynArray<string>& lines)
 {
     DynArray<string> shingles=makeShingles(lines);
     int n=shingles.size();
@@ -184,11 +184,11 @@ void SimilarityChecker::addDocument(int fileId, const string& name, const DynArr
     doc->fileId=fileId;
     doc->name=name;
     doc->shingles=shingles;
-    doc->exact=new HashMap<string, bool>();
-    doc->filter=new BloomFilter(BITS_PER_SHINGLE*n, BLOOM_HASHES);
+    doc->exact=new HashMap<string,bool>();
+    doc->filter=new BloomFilter(BITS_PER_SHINGLE*n,BLOOM_HASHES);
     for (int i=0; i<n; i++)
     {
-        doc->exact->put(shingles.get(i), true);
+        doc->exact->put(shingles.get(i),true);
         doc->filter->add(shingles.get(i));
     }
     docs.add(doc);
@@ -199,23 +199,23 @@ int SimilarityChecker::documentCount() const
     return docs.size();
 }
 
-static bool smallerFileId(SimilarityDoc* const& x, SimilarityDoc* const& y)
+static bool smallerFileId(SimilarityDoc* const& x,SimilarityDoc* const& y)
 {
     return x->fileId<y->fileId;
 }
 
 void SimilarityChecker::sortByFileId()
 {
-    insertionSort(docs, smallerFileId);
+    insertionSort(docs,smallerFileId);
 }
 
-SimilarPair SimilarityChecker::comparePair(int a, int b, int visit) const
+SimilarPair SimilarityChecker::comparePair(int a,int b,int visit) const
 {
     const SimilarityDoc* docA=docs.get(a);
     const SimilarityDoc* docB=docs.get(b);
 
-    Score bloomAB={0, docA->shingles.size()};
-    Score exactAB={0, docA->shingles.size()};
+    Score bloomAB={0,docA->shingles.size()};
+    Score exactAB={0,docA->shingles.size()};
     for (int i=0; i<docA->shingles.size(); i++)
     {
         const string& s=docA->shingles.get(i);
@@ -229,8 +229,8 @@ SimilarPair SimilarityChecker::comparePair(int a, int b, int visit) const
         }
     }
 
-    Score bloomBA={0, docB->shingles.size()};
-    Score exactBA={0, docB->shingles.size()};
+    Score bloomBA={0,docB->shingles.size()};
+    Score exactBA={0,docB->shingles.size()};
     for (int i=0; i<docB->shingles.size(); i++)
     {
         const string& s=docB->shingles.get(i);
@@ -247,13 +247,13 @@ SimilarPair SimilarityChecker::comparePair(int a, int b, int visit) const
     SimilarPair pair;
     pair.a=a;
     pair.b=b;
-    pair.bloom=largerScore(bloomAB, bloomBA);
-    pair.exact=largerScore(exactAB, exactBA);
+    pair.bloom=largerScore(bloomAB,bloomBA);
+    pair.exact=largerScore(exactAB,exactBA);
     pair.visit=visit;
     return pair;
 }
 
-static string padRight(const string& text, int width)
+static string padRight(const string& text,int width)
 {
     string result=text;
     while ((int)result.length()<width)
@@ -263,7 +263,7 @@ static string padRight(const string& text, int width)
     return result;
 }
 
-static string padLeft(const string& text, int width)
+static string padLeft(const string& text,int width)
 {
     string result=text;
     while ((int)result.length()<width)
@@ -273,7 +273,7 @@ static string padLeft(const string& text, int width)
     return result;
 }
 
-void SimilarityChecker::report(int k, int percent, CommonAncestorFn lca, void* context)
+void SimilarityChecker::report(int k,int percent,CommonAncestorFn lca,void* context)
 {
     sortByFileId();
 
@@ -283,7 +283,7 @@ void SimilarityChecker::report(int k, int percent, CommonAncestorFn lca, void* c
     {
         for (int b=a+1; b<docs.size(); b++)
         {
-            SimilarPair pair=comparePair(a, b, visit);
+            SimilarPair pair=comparePair(a,b,visit);
             visit++;
             if ((long long)pair.bloom.hits*100>=(long long)percent*pair.bloom.total)
             {
@@ -292,7 +292,7 @@ void SimilarityChecker::report(int k, int percent, CommonAncestorFn lca, void* c
         }
     }
 
-    DynArray<SimilarPair> best=topPairs(candidates, k);
+    DynArray<SimilarPair> best=topPairs(candidates,k);
     if (best.size()==0)
     {
         cout<<"no pairs at or above "<<percent<<"%"<<endl;
@@ -321,8 +321,8 @@ void SimilarityChecker::report(int k, int percent, CommonAncestorFn lca, void* c
         }
     }
 
-    cout<<padRight("rank", rankWidth+2)<<padRight("A", aWidth+2)
-         << padRight("B", bWidth+2)<<"bloom  exact  note"<<endl;
+    cout<<padRight("rank",rankWidth+2)<<padRight("A",aWidth+2)
+         << padRight("B",bWidth+2)<<"bloom  exact  note"<<endl;
 
     for (int i=0; i<best.size(); i++)
     {
@@ -330,14 +330,14 @@ void SimilarityChecker::report(int k, int percent, CommonAncestorFn lca, void* c
         const SimilarityDoc* docA=docs.get(pair.a);
         const SimilarityDoc* docB=docs.get(pair.b);
 
-        cout<<padRight(to_string(i+1), rankWidth+2)
-             << padRight(docA->name, aWidth+2)
-             << padRight(docB->name, bWidth+2)
-             << padLeft(to_string(percentOf(pair.bloom))+"%", 5)<<"  "
-             << padLeft(to_string(percentOf(pair.exact))+"%", 5);
+        cout<<padRight(to_string(i+1),rankWidth+2)
+             << padRight(docA->name,aWidth+2)
+             << padRight(docB->name,bWidth+2)
+             << padLeft(to_string(percentOf(pair.bloom))+"%",5)<<"  "
+             << padLeft(to_string(percentOf(pair.exact))+"%",5);
 
         string commit;
-        if (lca!=nullptr&&lca(docA->fileId, docB->fileId, commit, context))
+        if (lca!=nullptr&&lca(docA->fileId,docB->fileId,commit,context))
         {
             cout<<"  fork-related (LCA "<<commit<<")";
         }
