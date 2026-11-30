@@ -32,9 +32,17 @@ unit: $(LIB_OBJS)
 		./$$name || exit 1; \
 	done
 
+# runs every tests/scripts/*.txt and compares with tests/expected/*.txt
+scripts: $(TARGET)
+	@for s in tests/scripts/*.txt; do \
+		name=$$(basename $$s); \
+		(cd build && ../$(TARGET) ../$$s) | grep -v '^allocations' | diff -q - tests/expected/$$name >/dev/null \
+			&& echo "PASS $$name" || { echo "FAIL $$name"; exit 1; }; \
+	done
+
 clean:
 	rm -rf build $(TARGET)
 
 -include $(OBJS:.o=.d)
 
-.PHONY: all clean unit
+.PHONY: all clean unit scripts

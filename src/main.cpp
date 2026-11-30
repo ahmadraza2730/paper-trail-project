@@ -12,6 +12,7 @@ int main(int argc, char* argv[]) {
         else {
             console.run();
         }
+        console.finish();  //prints the checker's summary if `check on` is still active
     }
     return printAllocReport();
 }
