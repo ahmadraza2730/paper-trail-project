@@ -25,7 +25,6 @@ Commit* mergeBase(const CommitDag& dag, Commit* a, Commit* b) {
     return best;
 }
 
-namespace {
 struct Touch {
     bool edited = false;
     bool deleted = false;
@@ -41,14 +40,14 @@ struct Replay {
     bool aborted = false;
 };
 
-int lastLineId(DocText& text) {
+static int lastLineId(DocText& text) {
     if (text.lineCount() == 0) {
         return 0;
     }
     return text.at(text.lineCount())->lineId;
 }
 
-void doInsert(Replay& r, int lineId, int anchor, const string& author, const string& text) {
+static void doInsert(Replay& r, int lineId, int anchor, const string& author, const string& text) {
     Op op;
     op.type = OP_INSERT;
     op.lineId = lineId;
@@ -60,7 +59,7 @@ void doInsert(Replay& r, int lineId, int anchor, const string& author, const str
     r.plan->applied++;
 }
 
-void doDelete(Replay& r, int lineId) {
+static void doDelete(Replay& r, int lineId) {
     AvlNode* node = r.work.find(lineId);
     int n = r.work.numberOf(lineId);
     Op op;
@@ -74,7 +73,7 @@ void doDelete(Replay& r, int lineId) {
     r.plan->applied++;
 }
 
-void doEdit(Replay& r, int lineId, const string& author, const string& text) {
+static void doEdit(Replay& r, int lineId, const string& author, const string& text) {
     AvlNode* node = r.work.find(lineId);
     Op op;
     op.type = OP_EDIT;
@@ -88,7 +87,7 @@ void doEdit(Replay& r, int lineId, const string& author, const string& text) {
     r.plan->applied++;
 }
 
-void conflict(Replay& r, const Op& op) {
+static void conflict(Replay& r, const Op& op) {
     char answer;
     if (r.remembered.contains(op.lineId)) {
         answer = r.remembered.get(op.lineId);
@@ -132,14 +131,14 @@ void conflict(Replay& r, const Op& op) {
     }
 }
 
-bool touchedHow(Replay& r, int lineId, bool deleted) {
+static bool touchedHow(Replay& r, int lineId, bool deleted) {
     if (!r.touched.contains(lineId)) {
         return false;
     }
     return deleted ? r.touched.get(lineId).deleted : r.touched.get(lineId).edited;
 }
 
-void replayOp(Replay& r, const Op& op) {
+static void replayOp(Replay& r, const Op& op) {
     AvlNode* line = r.work.find(op.lineId);
     if (op.type == OP_INSERT) {
         if (line != nullptr) {
@@ -176,8 +175,6 @@ void replayOp(Replay& r, const Op& op) {
             doEdit(r, op.lineId, op.author, op.text);
         }
     }
-}
-
 }
 
 void planMerge(Document& incoming, Document& current, CommitDag& dag, MergeIo& io,
