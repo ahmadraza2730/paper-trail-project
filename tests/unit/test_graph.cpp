@@ -261,16 +261,13 @@ static void checkMatchesRebuild(const LinkGraphs& g,const FakeDocs& docs,const s
     check(!g.embedHasCycle(docs),what+": embed graph has no cycle");
 }
 
-enum
-{
-    BREAKFAST=1,
-    RECIPES,
-    SHOPPING,
-    MARKET,
-    DESSERT,
-    NOTES,
-    GHOST
-};
+const int BREAKFAST=1;
+const int RECIPES=2;
+const int SHOPPING=3;
+const int MARKET=4;
+const int DESSERT=5;
+const int NOTES=6;
+const int GHOST=7;
 
 static void buildFood(LinkGraphs& g,FakeDocs& docs)
 {
@@ -497,13 +494,10 @@ static void testSelfLinkAndAbsolute()
     checkMatchesRebuild(g,docs, "self link");
 }
 
-enum
-{
-    MENU=1,
-    STARTERS,
-    SAUCES,
-    LUNCH
-};
+const int MENU=1;
+const int STARTERS=2;
+const int SAUCES=3;
+const int LUNCH=4;
 
 static void buildMenu(LinkGraphs& g,FakeDocs& docs)
 {

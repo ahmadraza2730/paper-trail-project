@@ -6,14 +6,12 @@
 #include "foundation/DynArray.h"
 #include "history/CommitDag.h"
 
-enum MergeStatus {
-    MERGE_READY = 0,
-    MERGE_SAME_DOCUMENT,
-    MERGE_UNSAVED,
-    MERGE_NO_COMMON,
-    MERGE_UP_TO_DATE,
-    MERGE_ABORTED
-};
+const int MERGE_READY = 0;
+const int MERGE_SAME_DOCUMENT = 1;
+const int MERGE_UNSAVED = 2;
+const int MERGE_NO_COMMON = 3;
+const int MERGE_UP_TO_DATE = 4;
+const int MERGE_ABORTED = 5;
 
 struct MergeConflict {
     int lineId = 0;
@@ -33,7 +31,7 @@ struct MergeIo {
 };
 
 struct MergePlan {
-    MergeStatus status = MERGE_READY;
+    int status = MERGE_READY;
     Commit* base = nullptr;
     DynArray<Op> ops;
     DynArray<MergeConflict> conflicts;
