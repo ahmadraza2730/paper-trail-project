@@ -1,5 +1,3 @@
-// Unit tests for DocText and Document: edits, staging, save, discard, fork.
-// Run with `make unit`.
 
 #include "document/Document.h"
 #include "foundation/AllocTracker.h"
@@ -19,7 +17,6 @@ static void check(bool ok, const string& what) {
     }
 }
 
-// "1 [alice] text|2 [bob] text|" for the working text
 static string shown(Document& d) {
     string out = "";
     for (int n = 1; n <= d.lineCount(); n++) {
@@ -170,7 +167,6 @@ static void testSaveAndDiscard() {
     check(savedShown(d) == "1 [alice] a|2 [bob] b|" && d.editCount() == 0, "saved text");
     check(c2->filter->mightContain("a") && c2->filter->mightContain("b"), "filter has tokens");
 
-    //staged edits, then discard
     d.edit(1, "carol", "changed");
     d.erase(2);
     d.add("carol", "new");
@@ -179,7 +175,6 @@ static void testSaveAndDiscard() {
     check(shown(d) == "1 [alice] a|2 [bob] b|" && !d.hasChanges(), "discard restores saved");
     check(nextLineId == 4, "LineIDs are never reused, even after discard");
 
-    //spec 5.4: every staged op is kept, even an add then a delete of that line
     d.add("x", "temp");
     d.erase(3);
     check(d.hasChanges() && d.editCount() == 2, "add + delete is 2 staged ops");
@@ -187,15 +182,12 @@ static void testSaveAndDiscard() {
           "DeleteLine records prevLineID L2");
     check(d.discard() == 2 && shown(d) == "1 [alice] a|2 [bob] b|", "discard undoes both");
 
-    //discard inverts newest first: undo the delete (re-insert after prevLineID),
-    //then undo the edit (spec 5.4 example)
     d.edit(1, "dave", "A2");
     d.erase(1);
     d.insert(1, "eve", "top");
     check(shown(d) == "1 [eve] top|2 [bob] b|", "three staged ops");
     check(d.discard() == 3 && shown(d) == "1 [alice] a|2 [bob] b|", "inverse replay restores c2");
 
-    //two-step save: the staging queue becomes the commit's ops, as typed
     d.edit(2, "carol", "B");
     d.edit(2, "carol", "BB");
     DynArray<Op> ops;
@@ -237,12 +229,11 @@ static void testFork() {
     check(dag.liveCount() == 0, "every commit freed once both documents are gone");
 }
 
-// Many random edits, checked against a plain array model after every step.
 static void testRandomAgainstModel() {
     CommitDag dag;
     int nextLineId = 1;
     Document d(1, dag, nextLineId, 1);
-    DynArray<int> model;  // LineIDs in order
+    DynArray<int> model;
     DynArray<int> savedModel;
     unsigned int seed = 12345;
     bool ok = true;
@@ -291,7 +282,6 @@ static void testRandomAgainstModel() {
     }
     check(ok, "3000 random edits/saves/discards match the array model");
 
-    //every commit rebuilt from its ops equals what was saved at the time
     d.save(5000);
     DocText rebuilt;
     dag.materialize(d.head(), rebuilt);

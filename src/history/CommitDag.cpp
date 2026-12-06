@@ -7,12 +7,11 @@
 using namespace std;
 
 CommitDag::CommitDag() {
-    byId.add(nullptr);  //there is no c0
+    byId.add(nullptr);
     alive = 0;
 }
 
 CommitDag::~CommitDag() {
-    //whatever is still alive goes, whatever its count
     for (int i = 0; i < byId.size(); i++) {
         if (byId.get(i) != nullptr) {
             destroy(byId.get(i));
@@ -63,7 +62,6 @@ Commit* CommitDag::createCommit(Commit* first, Commit* second, const DynArray<Op
     commit->parents[0] = first;
     commit->parentCount = 1;
     retain(first);
-    //(1) the filter starts as a copy of the parent's, so it never forgets a token
     commit->filter = new BloomFilter(*first->filter);
     if (second != nullptr) {
         commit->parents[1] = second;
@@ -71,7 +69,6 @@ Commit* CommitDag::createCommit(Commit* first, Commit* second, const DynArray<Op
         retain(second);
         commit->filter->mergeWith(*second->filter);
     }
-    //(2) then every new or changed line adds its tokens
     for (int i = 0; i < ops.size(); i++) {
         commit->ops.add(ops.get(i));
         if (ops.get(i).type != OP_DELETE) {
@@ -79,7 +76,6 @@ Commit* CommitDag::createCommit(Commit* first, Commit* second, const DynArray<Op
         }
     }
     commit->lineCount = lineCount;
-    //(3) depth = 1 + the larger parent depth (the root has depth 0)
     commit->depth = first->depth + 1;
     if (second != nullptr && second->depth + 1 > commit->depth) {
         commit->depth = second->depth + 1;
@@ -141,7 +137,6 @@ int CommitDag::liveCount() const {
 }
 
 void CommitDag::materialize(Commit* commit, DocText& out) const {
-    //walk up the first parents to the root, then replay root -> commit
     DynArray<Commit*> chain;
     Commit* current = commit;
     while (current != nullptr) {

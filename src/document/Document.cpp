@@ -43,8 +43,6 @@ Commit* Document::head() const {
     return headCommit;
 }
 
-// ---------- reading ----------
-
 int Document::lineCount() {
     return working.lineCount();
 }
@@ -108,10 +106,6 @@ void Document::authors(DynArray<string>& names, DynArray<int>& counts) {
     }
 }
 
-// ---------- edits ----------
-// Each edit is applied to the working text at once and its op is pushed on the
-// staging queue, with everything needed to undo it (spec 5.3.3).
-
 int Document::add(const string& author, const string& text) {
     return insert(working.lineCount() + 1, author, text);
 }
@@ -124,7 +118,7 @@ int Document::insert(int n, const string& author, const string& text) {
     Op op;
     op.type = OP_INSERT;
     op.lineId = id;
-    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;  //the anchor
+    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;
     op.author = author;
     op.text = text;
     working.insertAt(n, id, author, text);
@@ -158,15 +152,13 @@ bool Document::erase(int n) {
     Op op;
     op.type = OP_DELETE;
     op.lineId = node->lineId;
-    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;  //prevLineID
+    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;
     op.oldAuthor = node->author;
     op.oldText = node->text;
     working.erase(node->lineId);
     staged.add(op);
     return true;
 }
-
-// ---------- save and discard ----------
 
 bool Document::hasChanges() {
     return !staged.isEmpty();
@@ -187,14 +179,11 @@ void Document::pendingOps(DynArray<Op>& ops) {
 }
 
 Commit* Document::commitOps(const DynArray<Op>& ops, int tick, Commit* second) {
-    //(1) replay the ops on the saved text
     for (int i = 0; i < ops.size(); i++) {
         saved.apply(ops.get(i));
     }
-    //(2) make the commit and move the head to it
     Commit* commit = dag->createCommit(headCommit, second, ops, saved.lineCount(), file, tick);
     moveHead(commit);
-    //(3) working is the saved text now; for a plain save it already was
     working = saved;
     staged.clear();
     return commit;
@@ -210,7 +199,6 @@ Commit* Document::save(int tick) {
 }
 
 int Document::discard() {
-    //iterate the queue backwards and apply each op's inverse
     int thrown = staged.size();
     for (int i = staged.size() - 1; i >= 0; i--) {
         const Op& op = staged.get(i);
