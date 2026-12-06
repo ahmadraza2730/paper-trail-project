@@ -63,13 +63,13 @@ c2 t=6 depth 1 ops 3 authors alice, bob
 c1 t=1 depth 0 root
 root > recipes.txt $ open vegan.txt
 root > vegan.txt $ merge recipes.txt into vegan.txt
-merged recipes.txt into vegan.txt as c7: 1 applied, 0 skipped, 0 kept, 0 noted
+merged recipes.txt into vegan.txt as c7: 1 applied, 2 skipped, 0 kept, 0 noted
 root > vegan.txt $ show
 1 [alice] Pancakes need eggs and flour.
 2 [carol] Serve with maple syrup.
 3 [alice] Cook five minutes per side.
-4 [carol] Top with berries.
-5 [alice] Best served warm.
+4 [alice] Best served warm.
+5 [carol] Top with berries.
 vegan.txt | head c7 | 5 lines | staged 0 | links out 0 | backlinks 0 | blocked 0
 root > vegan.txt $ common recipes.txt vegan.txt
 common ancestor: c6 (depth 3)
@@ -79,7 +79,7 @@ root > vegan.txt $ common notes.txt vegan.txt
 error: notes.txt and vegan.txt share no common ancestor
 root > vegan.txt $ similar 3 50
 rank  A            B          bloom  exact  note
-1     recipes.txt  vegan.txt   100%   100%  fork-related (LCA c6)
+1     recipes.txt  vegan.txt    78%    78%  fork-related (LCA c6)
 root > vegan.txt $ authors
 alice 3 lines
 carol 2 lines

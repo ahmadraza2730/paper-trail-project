@@ -8,7 +8,6 @@ Document::Document(int fileId, CommitDag& commitDag, int& lineCounter, int tick)
     nextLineId = &lineCounter;
     headCommit = dag->createRoot(fileId, tick);
     dag->retain(headCommit);
-    edits = 0;
 }
 
 Document::Document(int fileId, const Document& source) : saved(source.saved),
@@ -18,7 +17,6 @@ Document::Document(int fileId, const Document& source) : saved(source.saved),
     nextLineId = source.nextLineId;
     headCommit = source.headCommit;
     dag->retain(headCommit);
-    edits = 0;
 }
 
 Document::~Document() {
@@ -111,12 +109,11 @@ void Document::authors(DynArray<string>& names, DynArray<int>& counts) {
 }
 
 // ---------- edits ----------
+// Each edit is applied to the working text at once and its op is pushed on the
+// staging queue, with everything needed to undo it (spec 5.3.3).
 
 int Document::add(const string& author, const string& text) {
-    int id = takeLineId();
-    working.insertAt(working.lineCount() + 1, id, author, text);
-    edits++;
-    return id;
+    return insert(working.lineCount() + 1, author, text);
 }
 
 int Document::insert(int n, const string& author, const string& text) {
@@ -124,8 +121,14 @@ int Document::insert(int n, const string& author, const string& text) {
         return -1;
     }
     int id = takeLineId();
+    Op op;
+    op.type = OP_INSERT;
+    op.lineId = id;
+    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;  //the anchor
+    op.author = author;
+    op.text = text;
     working.insertAt(n, id, author, text);
-    edits++;
+    staged.add(op);
     return id;
 }
 
@@ -134,9 +137,16 @@ bool Document::edit(int n, const string& author, const string& text) {
     if (node == nullptr) {
         return false;
     }
+    Op op;
+    op.type = OP_EDIT;
+    op.lineId = node->lineId;
+    op.oldAuthor = node->author;
+    op.oldText = node->text;
+    op.author = author;
+    op.text = text;
     node->author = author;
     node->text = text;
-    edits++;
+    staged.add(op);
     return true;
 }
 
@@ -145,25 +155,35 @@ bool Document::erase(int n) {
     if (node == nullptr) {
         return false;
     }
+    Op op;
+    op.type = OP_DELETE;
+    op.lineId = node->lineId;
+    op.afterLineId = n > 1 ? working.at(n - 1)->lineId : 0;  //prevLineID
+    op.oldAuthor = node->author;
+    op.oldText = node->text;
     working.erase(node->lineId);
-    edits++;
+    staged.add(op);
     return true;
 }
 
 // ---------- save and discard ----------
 
 bool Document::hasChanges() {
-    DynArray<Op> ops;
-    diffTexts(saved, working, ops);
-    return !ops.isEmpty();
+    return !staged.isEmpty();
 }
 
 int Document::editCount() const {
-    return edits;
+    return staged.size();
+}
+
+const DynArray<Op>& Document::stagedOps() const {
+    return staged;
 }
 
 void Document::pendingOps(DynArray<Op>& ops) {
-    diffTexts(saved, working, ops);
+    for (int i = 0; i < staged.size(); i++) {
+        ops.add(staged.get(i));
+    }
 }
 
 Commit* Document::commitOps(const DynArray<Op>& ops, int tick, Commit* second) {
@@ -176,22 +196,32 @@ Commit* Document::commitOps(const DynArray<Op>& ops, int tick, Commit* second) {
     moveHead(commit);
     //(3) working is the saved text now; for a plain save it already was
     working = saved;
-    edits = 0;
+    staged.clear();
     return commit;
 }
 
 Commit* Document::save(int tick) {
-    DynArray<Op> ops;
-    pendingOps(ops);
-    if (ops.isEmpty()) {
+    if (staged.isEmpty()) {
         return nullptr;
     }
+    DynArray<Op> ops;
+    pendingOps(ops);
     return commitOps(ops, tick);
 }
 
 int Document::discard() {
-    int thrown = edits;
-    working = saved;
-    edits = 0;
+    //iterate the queue backwards and apply each op's inverse
+    int thrown = staged.size();
+    for (int i = staged.size() - 1; i >= 0; i--) {
+        const Op& op = staged.get(i);
+        if (op.type == OP_INSERT) {
+            working.erase(op.lineId);
+        } else if (op.type == OP_DELETE) {
+            working.insertAfter(op.afterLineId, op.lineId, op.oldAuthor, op.oldText);
+        } else {
+            working.edit(op.lineId, op.oldAuthor, op.oldText);
+        }
+    }
+    staged.clear();
     return thrown;
 }

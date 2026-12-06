@@ -1,7 +1,5 @@
 # Merge (spec 5.6): Example C with keep, then the refusal messages.
-# Known gap (Huzaima's three-way merge): the spec appends L4 at the end with a
-# "note: L4 appended at the end ..." line and reports 1 noted; this build keeps
-# L4 after line 1 and reports 0 noted. The expected output records what it does today.
+# keep leaves L2 deleted, so L4 (anchor L2) is appended at the end with a note.
 new recipes.txt
 open recipes.txt
 as alice add "Pancakes need eggs and flour."

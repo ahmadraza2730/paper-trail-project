@@ -734,7 +734,7 @@ static void printConflict(const MergeConflict& c)
         kind="edit vs delete";
     }
     cout<<"conflict on L"<<c.lineId<<" ("<<kind<<")"<<endl;
-    cout<<"   current : ";
+    cout<<"  current : ";
     if (c.currentDeleted)
     {
         cout<<"(deleted)"<<endl;
@@ -743,7 +743,7 @@ static void printConflict(const MergeConflict& c)
     {
         cout<<"\""<<c.currentText<<"\""<<endl;
     }
-    cout<<"   incoming: ";
+    cout<<"  incoming: ";
     if (c.incomingDeleted)
     {
         cout<<"(deleted)"<<endl;
@@ -752,6 +752,18 @@ static void printConflict(const MergeConflict& c)
     {
         cout<<"\""<<c.incomingText<<"\""<<endl;
     }
+}
+
+static char askMergeConflict(void* context,const MergeConflict& c)
+{
+    printConflict(c);
+    return askConflict(*(AnswerSource*)context);
+}
+
+static void printMergeNote(void*,int lineId,int anchorLineId)
+{
+    cout<<"note: L"<<lineId<<" appended at the end because its anchor L"<<anchorLineId
+         << " no longer exists"<<endl;
 }
 
 void Engine::merge(const string& incomingName,const string& currentName,int tick,
@@ -781,8 +793,12 @@ void Engine::merge(const string& incomingName,const string& currentName,int tick
         return;
     }
 
+    MergeIo io;
+    io.context=&answers;
+    io.askFn=askMergeConflict;
+    io.noteFn=printMergeNote;
     MergePlan plan;
-    planMerge(*incoming,*current,dag,plan);
+    planMerge(*incoming,*current,dag,io,plan);
     if (plan.status==MERGE_NO_COMMON)
     {
         cout<<"error: "<<inNode->name<<" and "<<curNode->name
@@ -794,74 +810,32 @@ void Engine::merge(const string& incomingName,const string& currentName,int tick
         cout<<"already up to date"<<endl;
         return;
     }
-
-    DocText& ours=current->savedText();
-    DocText result(ours);
-    for (int i=0; i<plan.ops.size(); i++)
+    if (plan.status==MERGE_ABORTED)
     {
-        result.apply(plan.ops.get(i));
+        cout<<"merge aborted, nothing changed"<<endl;
+        return;
     }
-    int kept=0;
-    for (int i=0; i<plan.conflicts.size(); i++)
-    {
-        const MergeConflict& c=plan.conflicts.get(i);
-        printConflict(c);
-        char answer=askConflict(answers);
-        if (answer=='a')
-        {
-            cout<<"merge aborted, nothing changed"<<endl;
-            return;
-        }
-        if (answer=='k')
-        {
-            kept++;
-            continue;
-        }
-        if (c.incomingDeleted)
-        {
-            result.erase(c.lineId);
-        }
-        else if (c.currentDeleted)
-        {
-            DocText& theirs=incoming->savedText();
-            int after=0;
-            for (int n=theirs.numberOf(c.lineId)-1; n>=1; n--)
-            {
-                if (result.find(theirs.at(n)->lineId)!=nullptr)
-                {
-                    after=theirs.at(n)->lineId;
-                    break;
-                }
-            }
-            result.insertAfter(after,c.lineId,c.incomingAuthor,c.incomingText);
-        }
-        else
-        {
-            result.edit(c.lineId,c.incomingAuthor,c.incomingText);
-        }
-    }
-    if (result.lineCount()>MAX_LINES)
+    if (plan.lineCount>MAX_LINES)
     {
         cout<<"error: merge would exceed 5000 lines; nothing changed"<<endl;
         return;
     }
 
-    DynArray<Op> ops;
-    diffTexts(ours,result,ops);
     DynArray<SavedChange> changes;
-    changesOf(ops,changes);
+    changesOf(plan.ops,changes);
     refreshLive();
     if (!graphs.applySavedOps(curNode->fileId,changes, "merge",graphDocs))
     {
         return;
     }
 
-    Commit* commit=current->commitOps(ops,tick,incoming->head());
-    indexOps(curNode->fileId,ops);
+    Commit* commit=applyMerge(*incoming,*current,plan,tick);
+    indexOps(curNode->fileId,plan.ops);
     curNode->modified=tick;
     updateNode(curNode->fileId);
     cout<<"merged "<<inNode->name<<" into "<<curNode->name<<" as "<<commit->name()
-         << ": "<<ops.size()<<" applied, 0 skipped, "<<kept<<" kept, 0 noted"<<endl;
+         << ": "<<plan.applied<<" applied, "<<plan.skipped<<" skipped, "<<plan.kept
+         << " kept, "<<plan.noted<<" noted"<<endl;
 }
 
 void Engine::search(const string& raw)

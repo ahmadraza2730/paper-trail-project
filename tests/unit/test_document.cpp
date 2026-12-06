@@ -179,19 +179,33 @@ static void testSaveAndDiscard() {
     check(shown(d) == "1 [alice] a|2 [bob] b|" && !d.hasChanges(), "discard restores saved");
     check(nextLineId == 4, "LineIDs are never reused, even after discard");
 
-    //an add then a delete of the same line is no change at all
+    //spec 5.4: every staged op is kept, even an add then a delete of that line
     d.add("x", "temp");
     d.erase(3);
-    check(!d.hasChanges() && d.save(5) == nullptr, "add + delete nets to nothing");
+    check(d.hasChanges() && d.editCount() == 2, "add + delete is 2 staged ops");
+    check(opsText(d.stagedOps()) == "I4@2 D4 " && d.stagedOps().get(1).afterLineId == 2,
+          "DeleteLine records prevLineID L2");
+    check(d.discard() == 2 && shown(d) == "1 [alice] a|2 [bob] b|", "discard undoes both");
 
-    //two-step save
+    //discard inverts newest first: undo the delete (re-insert after prevLineID),
+    //then undo the edit (spec 5.4 example)
+    d.edit(1, "dave", "A2");
+    d.erase(1);
+    d.insert(1, "eve", "top");
+    check(shown(d) == "1 [eve] top|2 [bob] b|", "three staged ops");
+    check(d.discard() == 3 && shown(d) == "1 [alice] a|2 [bob] b|", "inverse replay restores c2");
+
+    //two-step save: the staging queue becomes the commit's ops, as typed
     d.edit(2, "carol", "B");
+    d.edit(2, "carol", "BB");
     DynArray<Op> ops;
     d.pendingOps(ops);
-    check(opsText(ops) == "E2 " && d.head() == c2, "pendingOps changes nothing");
+    check(opsText(ops) == "E2 E2 " && d.head() == c2, "pendingOps changes nothing");
+    check(ops.get(1).oldText == "B" && ops.get(1).oldAuthor == "carol", "second edit's old text");
     Commit* c3 = d.commitOps(ops, 6);
-    check(c3->name() == "c3" && c3->parents[0] == c2 && savedShown(d) == "1 [alice] a|2 [carol] B|",
+    check(c3->name() == "c3" && c3->parents[0] == c2 && savedShown(d) == "1 [alice] a|2 [carol] BB|",
           "commitOps");
+    check(d.editCount() == 0, "queue empty after save");
     check(c3->filter->mightContain("a") && c3->filter->mightContain("b"),
           "c3's filter still has c2's tokens (copied)");
 }

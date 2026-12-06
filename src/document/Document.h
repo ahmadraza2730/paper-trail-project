@@ -13,10 +13,13 @@
 //                index all follow this text only.
 //   2. working = saved + the staged edits. `as <author> add/insert/edit/delete`
 //                change only this. show, tac and authors print it.
-//   3. save    = compare saved and working line by line (by LineID), turn the
-//                difference into ops, make a commit with those ops, move the
-//                head to it and copy working into saved.
-//   4. discard = copy saved back over working.
+//   3. staged  = the staging queue: every accepted edit is applied to working
+//                at once and its op (InsertLine / DeleteLine / EditLine, with
+//                anchor or prevLineID and the old text) is pushed here.
+//   4. save    = the staged queue becomes the new commit's ops (spec 5.4), the
+//                head moves to it and saved catches up with working.
+//   5. discard = apply the inverse of each staged op, newest first, then
+//                empty the queue (spec 5.4).
 //
 // Saving is split in two steps so the engine can check the ops first (the
 // link graph rejects a save that would create an embed cycle):
@@ -35,7 +38,7 @@ private:
     Commit* headCommit;
     DocText saved;
     DocText working;
-    int edits;           // edit commands since the last save or discard
+    DynArray<Op> staged; // the staging queue, oldest op first
     int takeLineId();
     void moveHead(Commit* commit);
 
@@ -80,10 +83,13 @@ public:
     bool erase(int n);
 
     // ---------- save and discard ----------
-    // True if working differs from saved.
+    // True if the staging queue is not empty.
     bool hasChanges();
+    // Ops in the staging queue (the "staged N" of the status line).
     int editCount() const;
-    // The ops a save would commit, appended to ops. Changes nothing.
+    const DynArray<Op>& stagedOps() const;
+    // The ops a save would commit (the staging queue), appended to ops.
+    // Changes nothing.
     void pendingOps(DynArray<Op>& ops);
     // Commits ops (from pendingOps) and makes working the new saved text.
     // Returns the new commit. second is the incoming head for a merge, else
@@ -92,6 +98,7 @@ public:
     // pendingOps + commitOps. Returns nullptr (and changes nothing) if there
     // is nothing to save. The ops it committed are in head()->ops.
     Commit* save(int tick);
-    // Throws away the staged edits. Returns how many edit commands that was.
+    // Undoes the staged ops newest first and empties the queue. Returns how
+    // many ops were undone.
     int discard();
 };

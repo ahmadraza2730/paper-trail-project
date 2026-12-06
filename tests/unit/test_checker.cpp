@@ -65,8 +65,9 @@ static void testHistory()
     b->save(5);
     a->add("alice", "Best served warm.");
     a->save(7);
+    MergeIo io;
     MergePlan plan;
-    planMerge(*b,*a,dag,plan);
+    planMerge(*b,*a,dag,io,plan);
     applyMerge(*b,*a,plan,9);
 
     DynArray<Commit*> heads;
