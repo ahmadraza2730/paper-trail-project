@@ -50,23 +50,29 @@ static DynArray<string> linesOf(const char* a,const char* b=nullptr,const char* 
     return lines;
 }
 
-static string captureReport(SimilarityChecker& checker,int k,int percent,CommonAncestorFn lca)
-{
-    ostringstream out;
-    streambuf* old=cout.rdbuf(out.rdbuf());
-    checker.report(k,percent,lca,nullptr);
-    cout.rdbuf(old);
-    return out.str();
-}
-
-static bool fakeLca(int a,int b,string& commit,void*)
+static string fakeLca(int a,int b)
 {
     if ((a==3&&b==4)||(a==4&&b==3))
     {
-        commit="c2";
-        return true;
+        return "c2";
     }
-    return false;
+    return "";
+}
+
+static string captureReport(SimilarityChecker& checker,int k,int percent,bool withLca)
+{
+    ostringstream out;
+    streambuf* old=cout.rdbuf(out.rdbuf());
+    DynArray<SimilarPair> best=checker.bestPairs(k,percent);
+    DynArray<string> lcaNames;
+    for (int i=0; i<best.size(); i++)
+    {
+        lcaNames.add(withLca?fakeLca(checker.fileIdOf(best.get(i).a),
+                checker.fileIdOf(best.get(i).b)):"");
+    }
+    checker.printReport(best,lcaNames,percent);
+    cout.rdbuf(old);
+    return out.str();
 }
 
 static void testShinglesSpanLines()
@@ -188,31 +194,31 @@ static void testReportFormat()
             "rank  A            B               bloom  exact  note\n"
             "1     notes.txt    notes_copy.txt   100%   100%\n"
             "2     recipes.txt  vegan.txt         73%    73%  fork-related (LCA c2)\n";
-    checkText(captureReport(checker,3,50,fakeLca),expected, "report layout matches the spec transcript");
+    checkText(captureReport(checker,3,50,true),expected, "report layout matches the spec transcript");
 
     string top1 =
             "rank  A          B               bloom  exact  note\n"
             "1     notes.txt  notes_copy.txt   100%   100%\n";
-    checkText(captureReport(checker,1,50,fakeLca),top1, "k = 1 keeps the best pair");
+    checkText(captureReport(checker,1,50,true),top1, "k = 1 keeps the best pair");
 
-    checkText(captureReport(checker,3,80,nullptr),top1, "threshold 80 drops the 73% pair");
+    checkText(captureReport(checker,3,80,false),top1, "threshold 80 drops the 73% pair");
 
-    checkText(captureReport(checker,3,101,nullptr), "no pairs at or above 101%\n", "nothing at 101%");
+    checkText(captureReport(checker,3,101,false), "no pairs at or above 101%\n", "nothing at 101%");
 }
 
 static void testNoPairs()
 {
     SimilarityChecker none;
-    checkText(captureReport(none,3,90,nullptr), "no pairs at or above 90%\n", "no documents");
+    checkText(captureReport(none,3,90,false), "no pairs at or above 90%\n", "no documents");
 
     SimilarityChecker one;
     one.addDocument(1, "a.txt",linesOf("only one document here"));
-    checkText(captureReport(one,3,0,nullptr), "no pairs at or above 0%\n", "fewer than two documents");
+    checkText(captureReport(one,3,0,false), "no pairs at or above 0%\n", "fewer than two documents");
 
     SimilarityChecker different;
     different.addDocument(1, "a.txt",linesOf("alpha beta gamma delta"));
     different.addDocument(2, "b.txt",linesOf("one two three four"));
-    checkText(captureReport(different,3,90,nullptr), "no pairs at or above 90%\n", "spec: similar 3 90");
+    checkText(captureReport(different,3,90,false), "no pairs at or above 90%\n", "spec: similar 3 90");
 }
 
 static void testThresholdIsInclusive()
@@ -222,7 +228,7 @@ static void testThresholdIsInclusive()
     checker.addDocument(2, "b.txt",linesOf("w1 w2 w3 w4 x1 x2 x3 x4 x5 x6"));
     SimilarPair p=checker.comparePair(0,1,0);
     check(p.exact.hits*2==p.exact.total, "constructed pair is exactly 50%");
-    string out=captureReport(checker,1,50,nullptr);
+    string out=captureReport(checker,1,50,false);
     check(out.find("a.txt")!=string::npos, "a score equal to the threshold is reported");
 }
 

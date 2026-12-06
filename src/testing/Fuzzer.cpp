@@ -385,21 +385,6 @@ static string nextCommand(FuzzModel& model,FuzzRandom& rng,Engine& engine)
     return "tac "+anyOf(model.live,rng);
 }
 
-struct FuzzAnswers
-{
-    FuzzRandom* rng;
-    ofstream* file;
-};
-
-static bool fuzzAnswer(void* context,string& answer)
-{
-    FuzzAnswers* answers=(FuzzAnswers*)context;
-    answer=answers->rng->pick(2)==0?"keep":"take";
-    *answers->file<<answer<<"\n";
-    answers->file->flush();
-    return true;
-}
-
 void runFuzz(unsigned long long seed,int count)
 {
     string fileName="fuzz_"+to_string(seed)+".txt";
@@ -414,12 +399,10 @@ void runFuzz(unsigned long long seed,int count)
     fresh->setChecking(true);
     FuzzRandom rng(seed);
     FuzzModel model;
-    FuzzAnswers answerState;
-    answerState.rng=&rng;
-    answerState.file=&file;
     AnswerSource answers;
-    answers.context=&answerState;
-    answers.nextFn=fuzzAnswer;
+    answers.input=nullptr;
+    answers.rng=&rng;
+    answers.log=&file;
     answers.echo=false;
 
     ostringstream sink;

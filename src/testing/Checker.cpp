@@ -3,7 +3,7 @@
 
 using namespace std;
 
-static bool failWith(InvariantFailure& fail,const string& name,const string& detail)
+bool failWith(InvariantFailure& fail,const string& name,const string& detail)
 {
     fail.name=name;
     fail.detail=detail;
@@ -147,10 +147,6 @@ bool checkHeadFilter(Commit* head,DocText& saved,const string& docName,Invariant
     return true;
 }
 
-static void countPostings(const DynArray<SearchPosting>& postings,void* context)
-{
-    *(int*)context+=postings.size();
-}
 
 static bool hasPosting(const DynArray<SearchPosting>* list,int file,int line)
 {
@@ -211,28 +207,17 @@ bool checkIndex(const BPlusTree& index,const DynArray<int>& files,
         }
     }
     int actual=0;
-    index.scanPrefix("",countPostings,&actual);
+    DynArray<const DynArray<SearchPosting>*> lists;
+    index.scanPrefix("",lists);
+    for (int i=0; i<lists.size(); i++)
+    {
+        actual+=lists.get(i)->size();
+    }
     if (actual!=expected)
     {
         return failWith(fail, "index-posting",
                 "the index has "+to_string(actual)+" postings, the saved text needs " +
                         to_string(expected));
-    }
-    return true;
-}
-
-bool checkGraphs(const LinkGraphs& graphs,const GraphDocuments& docs,InvariantFailure& fail)
-{
-    LinkGraphs fresh;
-    fresh.rebuild(docs);
-    string why;
-    if (!graphs.sameAs(fresh,docs,why))
-    {
-        return failWith(fail, "link-graph",why);
-    }
-    if (graphs.embedHasCycle(docs))
-    {
-        return failWith(fail, "embed-cycle", "the embed graph has a cycle");
     }
     return true;
 }

@@ -83,35 +83,10 @@ BNode* BPlusTree::findLeaf(const string& token) const {
     return node;
 }
 
-// the WordIndex function pointers: each casts context back to the tree
-static void indexAdd(void* tree, const string& token, int file, int line) {
-    ((BPlusTree*)tree)->addPosting(token, file, line);
-}
-
-static void indexRemove(void* tree, const string& token, int file, int line) {
-    ((BPlusTree*)tree)->removePosting(token, file, line);
-}
-
-static const DynArray<SearchPosting>* indexFind(void* tree, const string& token) {
-    return ((BPlusTree*)tree)->find(token);
-}
-
-static void indexScan(void* tree, const string& prefix, PostingListFn fn, void* context) {
-    ((BPlusTree*)tree)->scanPrefix(prefix, fn, context);
-}
-
 BPlusTree::BPlusTree() {
     root = newNode(true);  // an empty tree is one empty leaf
     keys = 0;
-    view.context = this;
-    view.addPostingFn = indexAdd;
-    view.removePostingFn = indexRemove;
-    view.findFn = indexFind;
-    view.scanPrefixFn = indexScan;
-}
-
-WordIndex& BPlusTree::asWordIndex() {
-    return view;
+    lookups = 0;
 }
 
 BPlusTree::~BPlusTree() {
@@ -132,12 +107,13 @@ DynArray<SearchPosting>* BPlusTree::lookup(const string& token) const {
 }
 
 const DynArray<SearchPosting>* BPlusTree::find(const string& token) const {
+    lookups++;
     return lookup(token);
 }
 
 // one descent to the first key >= prefix, then along the leaf chain
 // until a key no longer starts with the prefix
-void BPlusTree::scanPrefix(const string& prefix, PostingListFn fn, void* context) const {
+void BPlusTree::scanPrefix(const string& prefix, DynArray<const DynArray<SearchPosting>*>& lists) const {
     BNode* leaf = findLeaf(prefix);
     while (leaf != nullptr) {
         for (int i = 0; i < leaf->count; i++) {
@@ -148,7 +124,7 @@ void BPlusTree::scanPrefix(const string& prefix, PostingListFn fn, void* context
             if (key.compare(0, prefix.length(), prefix) != 0) {
                 return;  // keys are sorted, so nothing further can match
             }
-            fn(*leaf->lists[i], context);
+            lists.add(leaf->lists[i]);
         }
         leaf = leaf->next;
     }
@@ -473,6 +449,10 @@ void BPlusTree::mergeChildren(BNode* parent, int i) {
 }
 
 // ---------- for tests and the demo ----------
+
+int BPlusTree::lookupCount() const {
+    return lookups;
+}
 
 int BPlusTree::keyCount() const {
     return keys;

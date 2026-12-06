@@ -2,14 +2,18 @@
 
 #include <string>
 #include "foundation/DynArray.h"
-#include "search/Search.h"
+
+// One place a token appears: (FileID, LineID).
+struct SearchPosting {
+    int file;
+    int line;
+};
 
 // B+ tree word index (spec Section 5.7.1).
 //
 // Maps every token to its posting list: the sorted (FileID, LineID) pairs of
-// the saved lines that contain it. Search uses it through the WordIndex
-// struct in Search.h (function pointers, no virtual functions; see
-// asWordIndex), so nothing in search depends on how the tree works.
+// the saved lines that contain it. Search (Search.h) calls the tree directly:
+// addPosting, removePosting, find and scanPrefix.
 //
 // Layout:
 //   - Internal nodes hold only separator keys and child pointers. They guide
@@ -43,8 +47,8 @@ struct BNode {
 class BPlusTree {
 private:
     BNode* root;
-    WordIndex view;  // function pointers back into this tree, for search
     int keys;  // number of distinct tokens
+    mutable int lookups;  // calls to find, so tests can see when search skips the tree
 
     // nodes
     BNode* newNode(bool leaf);
@@ -83,13 +87,12 @@ public:
     void addPosting(const std::string& token, int file, int line);
     void removePosting(const std::string& token, int file, int line);
     const DynArray<SearchPosting>* find(const std::string& token) const;
-    void scanPrefix(const std::string& prefix, PostingListFn fn, void* context) const;
-
-    // This tree as a WordIndex, to pass to runSearch and the index helpers.
-    WordIndex& asWordIndex();
+    // Adds the posting list of every key that starts with prefix to lists, in key order.
+    void scanPrefix(const std::string& prefix, DynArray<const DynArray<SearchPosting>*>& lists) const;
 
     // for tests and the demo
     int keyCount() const;
+    int lookupCount() const;
     int height() const;
     // Checks every B+ tree rule. On a break, returns false and says why.
     bool validate(std::string& why) const;

@@ -144,18 +144,6 @@ Console::Console() : engine(explorer, blocklist) {
     stopped = false;
 }
 
-// Merge answers from the console's current input (keyboard or script).
-bool Console::streamAnswer(void* context, string& answer) {
-    Console* console = (Console*)context;
-    if (!getline(*console->input, answer)) {
-        return false;
-    }
-    if (!answer.empty() && answer[answer.length() - 1] == '\r') {
-        answer.erase(answer.length() - 1);
-    }
-    return true;
-}
-
 // ---------- the invariant checker ----------
 
 bool Console::step(const string& line) {
@@ -424,8 +412,9 @@ void Console::handle(const string& line) {
     }
     else if (command == "merge") {
         AnswerSource fromInput;
-        fromInput.context = this;
-        fromInput.nextFn = streamAnswer;
+        fromInput.input = input;
+        fromInput.rng = nullptr;
+        fromInput.log = nullptr;
         fromInput.echo = echoAnswers;
         engine.merge(words.get(1), words.get(3), ticks,
                      answerOverride != nullptr ? *answerOverride : fromInput);

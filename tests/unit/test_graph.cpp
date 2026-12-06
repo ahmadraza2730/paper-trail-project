@@ -45,25 +45,16 @@ struct FakeDoc
     DynArray<string> workTexts;
 };
 
-class FakeDocs;
-static GraphDocuments makeView(FakeDocs* fake);
-
 class FakeDocs
 {
     private:
     DynArray<FakeDoc*> docs;
-    GraphDocuments view;
 
     public:
     FakeDocs()
     {
-        view=makeView(this);
     }
 
-    operator const GraphDocuments&() const
-    {
-        return view;
-    }
     ~FakeDocs()
     {
         for (int i=0; i<docs.size(); i++)
@@ -163,54 +154,6 @@ class FakeDocs
         text=byId(file)->workTexts.get(i);
     }
 };
-
-static int fakeLiveCount(void* c)
-{
-    return ((FakeDocs*)c)->liveCount();
-}
-static int fakeLiveFileId(void* c,int i)
-{
-    return ((FakeDocs*)c)->liveFileId(i);
-}
-static int fakeFindLive(void* c,const string& p)
-{
-    return ((FakeDocs*)c)->findLive(p);
-}
-static string fakePath(void* c,int f)
-{
-    return ((FakeDocs*)c)->path(f);
-}
-static int fakeSavedLineCount(void* c,int f)
-{
-    return ((FakeDocs*)c)->savedLineCount(f);
-}
-static string fakeSavedLine(void* c,int f,int i)
-{
-    return ((FakeDocs*)c)->savedLine(f,i);
-}
-static int fakeWorkingLineCount(void* c,int f)
-{
-    return ((FakeDocs*)c)->workingLineCount(f);
-}
-static void fakeWorkingLine(void* c,int f,int i,string& a,string& t)
-{
-    ((FakeDocs*)c)->workingLine(f,i,a,t);
-}
-
-static GraphDocuments makeView(FakeDocs* fake)
-{
-    GraphDocuments view;
-    view.context=fake;
-    view.liveCountFn=fakeLiveCount;
-    view.liveFileIdFn=fakeLiveFileId;
-    view.findLiveFn=fakeFindLive;
-    view.pathFn=fakePath;
-    view.savedLineCountFn=fakeSavedLineCount;
-    view.savedLineFn=fakeSavedLine;
-    view.workingLineCountFn=fakeWorkingLineCount;
-    view.workingLineFn=fakeWorkingLine;
-    return view;
-}
 
 static void newDoc(LinkGraphs& g,FakeDocs& docs,int id,const string& path)
 {

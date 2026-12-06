@@ -57,31 +57,24 @@ static string postingsText(const BPlusTree& tree, const string& token) {
     return text;
 }
 
-// collects what scanPrefix reports: one posting list per key, in order
-struct ScanResult {
-    string text;
-    int calls;
-};
-
-static void collect(const DynArray<SearchPosting>& postings, void* context) {
-    ScanResult* result = (ScanResult*)context;
-    result->calls++;
-    if (!result->text.empty()) {
-        result->text += " | ";
-    }
-    for (int i = 0; i < postings.size(); i++) {
-        if (i > 0) {
-            result->text += " ";
-        }
-        result->text += "(" + to_string(postings.get(i).file) + "," + to_string(postings.get(i).line) + ")";
-    }
-}
-
+// what scanPrefix reports: one posting list per key, in order
 static string scanText(const BPlusTree& tree, const string& prefix) {
-    ScanResult result;
-    result.calls = 0;
-    tree.scanPrefix(prefix, collect, &result);
-    return result.text;
+    DynArray<const DynArray<SearchPosting>*> lists;
+    tree.scanPrefix(prefix, lists);
+    string text;
+    for (int k = 0; k < lists.size(); k++) {
+        const DynArray<SearchPosting>& postings = *lists.get(k);
+        if (!text.empty()) {
+            text += " | ";
+        }
+        for (int i = 0; i < postings.size(); i++) {
+            if (i > 0) {
+                text += " ";
+            }
+            text += "(" + to_string(postings.get(i).file) + "," + to_string(postings.get(i).line) + ")";
+        }
+    }
+    return text;
 }
 
 // ---------- small cases ----------
@@ -199,16 +192,16 @@ static void testPrefixScan() {
 // the index helpers in Search.cpp, now on the real tree
 static void testWithSearchHelpers() {
     BPlusTree tree;
-    indexInsertLine(tree.asWordIndex(), 1, 1, "Honey and oats, honey!");
-    indexInsertLine(tree.asWordIndex(), 2, 1, "oats only");
+    indexInsertLine(tree, 1, 1, "Honey and oats, honey!");
+    indexInsertLine(tree, 2, 1, "oats only");
     checkText(postingsText(tree, "honey"), "(1,1)", "repeated word in one line is one posting");
     checkText(postingsText(tree, "oats"), "(1,1) (2,1)", "word in two documents");
 
-    indexEditLine(tree.asWordIndex(), 1, 1, "Honey and oats, honey!", "milk and oats");
+    indexEditLine(tree, 1, 1, "Honey and oats, honey!", "milk and oats");
     checkText(postingsText(tree, "honey"), "none", "edit drops a word");
     checkText(postingsText(tree, "milk"), "(1,1)", "edit adds a word");
 
-    indexDeleteLine(tree.asWordIndex(), 2, 1, "oats only");
+    indexDeleteLine(tree, 2, 1, "oats only");
     checkText(postingsText(tree, "oats"), "(1,1)", "delete drops the line");
     checkText(postingsText(tree, "only"), "none", "delete drops a word only that line had");
     checkValid(tree, "after the search helpers");

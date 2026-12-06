@@ -1,7 +1,6 @@
 #include "filters/Similarity.h"
 #include "foundation/Tokenizer.h"
 #include "foundation/MinHeap.h"
-#include "foundation/InsertionSort.h"
 #include <iostream>
 
 using namespace std;
@@ -199,14 +198,19 @@ int SimilarityChecker::documentCount() const
     return docs.size();
 }
 
-static bool smallerFileId(SimilarityDoc* const& x,SimilarityDoc* const& y)
-{
-    return x->fileId<y->fileId;
-}
-
 void SimilarityChecker::sortByFileId()
 {
-    insertionSort(docs,smallerFileId);
+    for (int i=1; i<docs.size(); i++)
+    {
+        SimilarityDoc* current=docs.get(i);
+        int j=i-1;
+        while (j>=0&&current->fileId<docs.get(j)->fileId)
+        {
+            docs.set(j+1,docs.get(j));
+            j--;
+        }
+        docs.set(j+1,current);
+    }
 }
 
 SimilarPair SimilarityChecker::comparePair(int a,int b,int visit) const
@@ -273,7 +277,12 @@ static string padLeft(const string& text,int width)
     return result;
 }
 
-void SimilarityChecker::report(int k,int percent,CommonAncestorFn lca,void* context)
+int SimilarityChecker::fileIdOf(int index) const
+{
+    return docs.get(index)->fileId;
+}
+
+DynArray<SimilarPair> SimilarityChecker::bestPairs(int k,int percent)
 {
     sortByFileId();
 
@@ -292,7 +301,12 @@ void SimilarityChecker::report(int k,int percent,CommonAncestorFn lca,void* cont
         }
     }
 
-    DynArray<SimilarPair> best=topPairs(candidates,k);
+    return topPairs(candidates,k);
+}
+
+void SimilarityChecker::printReport(const DynArray<SimilarPair>& best,
+        const DynArray<string>& lcaNames,int percent) const
+{
     if (best.size()==0)
     {
         cout<<"no pairs at or above "<<percent<<"%"<<endl;
@@ -336,10 +350,9 @@ void SimilarityChecker::report(int k,int percent,CommonAncestorFn lca,void* cont
              << padLeft(to_string(percentOf(pair.bloom))+"%",5)<<"  "
              << padLeft(to_string(percentOf(pair.exact))+"%",5);
 
-        string commit;
-        if (lca!=nullptr&&lca(docA->fileId,docB->fileId,commit,context))
+        if (i<lcaNames.size()&&!lcaNames.get(i).empty())
         {
-            cout<<"  fork-related (LCA "<<commit<<")";
+            cout<<"  fork-related (LCA "<<lcaNames.get(i)<<")";
         }
         cout<<endl;
     }
