@@ -1,6 +1,5 @@
 #include "history/Queries.h"
 #include "document/DocText.h"
-#include "foundation/InsertionSort.h"
 #include "foundation/Stack.h"
 #include <iostream>
 
@@ -71,9 +70,19 @@ bool AncestorStamps::reachedBy(const Commit* commit,int traversal) const
     return stamp.get(commit->id)==traversal;
 }
 
-static bool newerFirst(Commit* const& a,Commit* const& b)
+static void sortNewerFirst(DynArray<Commit*>& commits)
 {
-    return a->id>b->id;
+    for (int i=1; i<commits.size(); i++)
+    {
+        Commit* current=commits.get(i);
+        int j=i-1;
+        while (j>=0&&current->id>commits.get(j)->id)
+        {
+            commits.set(j+1,commits.get(j));
+            j--;
+        }
+        commits.set(j+1,current);
+    }
 }
 
 void lowestCommonAncestor(AncestorStamps& stamps,const CommitDag& dag,Commit* a,Commit* b,
@@ -126,8 +135,8 @@ void lowestCommonAncestor(AncestorStamps& stamps,const CommitDag& dag,Commit* a,
         }
     }
     (void)stampB;
-    insertionSort(result.aheadA,newerFirst);
-    insertionSort(result.aheadB,newerFirst);
+    sortNewerFirst(result.aheadA);
+    sortNewerFirst(result.aheadB);
 }
 
 static string commitAuthors(const Commit* commit)

@@ -113,7 +113,7 @@ static void testIndex()
     DocText text;
     text.insertAt(1,1, "alice", "eggs and flour and eggs");
     text.insertAt(2,2, "bob", "Serve with honey");
-    WordIndex& words=index.asWordIndex();
+    BPlusTree& words=index;
     for (int n=1; n<=text.lineCount(); n++)
     {
         indexInsertLine(words,7,text.at(n)->lineId,text.at(n)->text);

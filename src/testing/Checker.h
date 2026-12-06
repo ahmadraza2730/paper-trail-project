@@ -29,6 +29,23 @@ bool checkHeadFilter(Commit* head,DocText& saved,const std::string& docName,
 bool checkIndex(const BPlusTree& index,const DynArray<int>& files,
         const DynArray<DocText*>& savedTexts,InvariantFailure& fail);
 
-bool checkGraphs(const LinkGraphs& graphs,const GraphDocuments& docs,InvariantFailure& fail);
+bool failWith(InvariantFailure& fail,const std::string& name,const std::string& detail);
+
+template <class Docs>
+bool checkGraphs(const LinkGraphs& graphs,const Docs& docs,InvariantFailure& fail)
+{
+    LinkGraphs fresh;
+    fresh.rebuild(docs);
+    std::string why;
+    if (!graphs.sameAs(fresh,docs,why))
+    {
+        return failWith(fail, "link-graph",why);
+    }
+    if (graphs.embedHasCycle(docs))
+    {
+        return failWith(fail, "embed-cycle", "the embed graph has a cycle");
+    }
+    return true;
+}
 
 bool checkBlocklist(const Blocklist& blocklist,InvariantFailure& fail);

@@ -5,8 +5,6 @@
 #include "foundation/HashMap.h"
 #include "filters/BloomFilter.h"
 
-typedef bool (*CommonAncestorFn)(int fileIdA,int fileIdB,std::string& commitName,void* context);
-
 struct SimilarityDoc
 {
     int fileId;
@@ -60,5 +58,10 @@ class SimilarityChecker
 
     SimilarPair comparePair(int a,int b,int visit) const;
 
-    void report(int k,int percent,CommonAncestorFn lca,void* context);
+    int fileIdOf(int index) const;
+
+    DynArray<SimilarPair> bestPairs(int k,int percent);
+
+    void printReport(const DynArray<SimilarPair>& best,const DynArray<std::string>& lcaNames,
+            int percent) const;
 };

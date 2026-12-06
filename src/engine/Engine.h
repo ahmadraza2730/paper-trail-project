@@ -1,6 +1,7 @@
 #pragma once
 
 #include <istream>
+#include <ostream>
 #include <string>
 #include "document/Document.h"
 #include "explorer/Explorer.h"
@@ -14,15 +15,43 @@
 
 struct InvariantFailure;
 
+class FuzzRandom;
+
 struct AnswerSource
 {
-    void* context;
-    bool (*nextFn)(void* context,std::string& answer);
+    std::istream* input;
+    FuzzRandom* rng;
+    std::ostream* log;
     bool echo;
+};
+
+class Engine;
+
+class EngineDocuments
+{
+    private:
+    Engine* engine;
+
+    public:
+    explicit EngineDocuments(Engine* owner);
+
+    int liveCount() const;
+    int liveFileId(int i) const;
+    int findLive(const std::string& path) const;
+    std::string path(int file) const;
+    std::string name(int file) const;
+    int savedLineCount(int file) const;
+    std::string savedLine(int file,int i) const;
+    int workingLineCount(int file) const;
+    void workingLine(int file,int i,std::string& author,std::string& text) const;
+    const BloomFilter* headFilter(int file) const;
+    bool workingLine(int file,int line,int& number,std::string& author,std::string& text) const;
 };
 
 class Engine
 {
+    friend class EngineDocuments;
+
     private:
     Explorer* explorer;
     Blocklist* blocklist;
@@ -34,8 +63,7 @@ class Engine
     DynArray<Document*> docs;
     DynArray<Node*> nodes;
     DynArray<int> live;
-    GraphDocuments graphDocs;
-    SearchDocuments searchDocs;
+    EngineDocuments documents;
 
     void refreshLive();
     void store(int fileId,Node* node,Document* doc);
@@ -51,20 +79,7 @@ class Engine
     void printLine(int fileId,int n,bool expandEmbeds);
     std::string here();
 
-    static int liveCountOf(void* context);
-    static int liveFileIdOf(void* context,int i);
-    static int findLiveOf(void* context,const std::string& path);
-    static std::string pathOf(void* context,int file);
-    static std::string nameOf(void* context,int file);
-    static int savedLineCountOf(void* context,int file);
-    static std::string savedLineOf(void* context,int file,int i);
-    static int workingLineCountOf(void* context,int file);
-    static void workingLineOf(void* context,int file,int i,std::string& author,
-            std::string& text);
-    static const BloomFilter* headFilterOf(void* context,int file);
-    static bool workingLineById(void* context,int file,int line,int& number,
-            std::string& author,std::string& text);
-    static bool commonAncestorOf(int fileA,int fileB,std::string& commitName,void* context);
+    std::string commonAncestorName(int fileA,int fileB);
 
     public:
     Engine(Explorer& explorer,Blocklist& blocklist);

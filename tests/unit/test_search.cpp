@@ -1,4 +1,5 @@
 #include "search/Search.h"
+#include "search/BPlusTree.h"
 #include "foundation/AllocTracker.h"
 #include "foundation/Tokenizer.h"
 #include <iostream>
@@ -36,192 +37,29 @@ static void checkText(const string& got,const string& expected,const string& wha
          << got;
 }
 
-class FakeIndex;
-static WordIndex makeIndexView(FakeIndex* fake);
-
-class FakeIndex
+static bool hasKey(const BPlusTree& index,const string& token)
 {
-    private:
-    DynArray<string> keys;
-    DynArray<DynArray<SearchPosting>*> lists;
-
-    int lowerBound(const string& token) const
-    {
-        int i=0;
-        while (i<keys.size()&&keys.get(i)<token)
-        {
-            i++;
-        }
-        return i;
-    }
-
-    public:
-    mutable int lookups=0;
-
-    WordIndex view;
-
-    FakeIndex()
-    {
-        view=makeIndexView(this);
-    }
-
-    operator WordIndex&()
-    {
-        return view;
-    }
-    ~FakeIndex()
-    {
-        for (int i=0; i<lists.size(); i++)
-        {
-            delete lists.get(i);
-        }
-    }
-    FakeIndex(const FakeIndex&)=delete;
-    FakeIndex& operator=(const FakeIndex&)=delete;
-
-    void addPosting(const string& token,int file,int line)
-    {
-        int k=lowerBound(token);
-        if (k==keys.size()||keys.get(k)!=token)
-        {
-            keys.add(token);
-            lists.add(nullptr);
-            for (int i=keys.size()-1; i>k; i--)
-            {
-                keys.set(i,keys.get(i-1));
-                lists.set(i,lists.get(i-1));
-            }
-            keys.set(k,token);
-            lists.set(k,new DynArray<SearchPosting>());
-        }
-        DynArray<SearchPosting>& list=*lists.get(k);
-        int p=0;
-        while (p<list.size()&&(list.get(p).file<file||(list.get(p).file==file&&list.get(p).line<line)))
-        {
-            p++;
-        }
-        if (p<list.size()&&list.get(p).file==file&&list.get(p).line==line)
-        {
-            return;
-        }
-        SearchPosting added={file,line};
-        list.add(added);
-        for (int i=list.size()-1; i>p; i--)
-        {
-            list.set(i,list.get(i-1));
-        }
-        list.set(p,added);
-    }
-
-    void removePosting(const string& token,int file,int line)
-    {
-        int k=lowerBound(token);
-        if (k==keys.size()||keys.get(k)!=token)
-        {
-            return;
-        }
-        DynArray<SearchPosting>& list=*lists.get(k);
-        for (int p=0; p<list.size(); p++)
-        {
-            if (list.get(p).file==file&&list.get(p).line==line)
-            {
-                for (int i=p; i+1<list.size(); i++)
-                {
-                    list.set(i,list.get(i+1));
-                }
-                list.remove();
-                break;
-            }
-        }
-        if (list.isEmpty())
-        {
-            delete lists.get(k);
-            for (int i=k; i+1<keys.size(); i++)
-            {
-                keys.set(i,keys.get(i+1));
-                lists.set(i,lists.get(i+1));
-            }
-            keys.remove();
-            lists.remove();
-        }
-    }
-
-    const DynArray<SearchPosting>* find(const string& token) const
-    {
-        lookups++;
-        int k=lowerBound(token);
-        if (k==keys.size()||keys.get(k)!=token)
-        {
-            return nullptr;
-        }
-        return lists.get(k);
-    }
-
-    void scanPrefix(const string& prefix,PostingListFn fn,void* context) const
-    {
-        for (int k=lowerBound(prefix); k<keys.size(); k++)
-        {
-            if (keys.get(k).compare(0,prefix.length(),prefix)!=0)
-            {
-                break;
-            }
-            fn(*lists.get(k),context);
-        }
-    }
-
-    bool hasKey(const string& token) const
-    {
-        int k=lowerBound(token);
-        return k<keys.size()&&keys.get(k)==token;
-    }
-
-    string postingsText(const string& token) const
-    {
-        int k=lowerBound(token);
-        if (k==keys.size()||keys.get(k)!=token)
-        {
-            return "-";
-        }
-        string out="";
-        const DynArray<SearchPosting>& list=*lists.get(k);
-        for (int i=0; i<list.size(); i++)
-        {
-            if (i>0)
-            {
-                out+=" ";
-            }
-            out+="("+to_string(list.get(i).file)+","+to_string(list.get(i).line)+")";
-        }
-        return out;
-    }
-};
-
-static void fakeAdd(void* c,const string& t,int f,int l)
-{
-    ((FakeIndex*)c)->addPosting(t,f,l);
-}
-static void fakeRemove(void* c,const string& t,int f,int l)
-{
-    ((FakeIndex*)c)->removePosting(t,f,l);
-}
-static const DynArray<SearchPosting>* fakeFind(void* c,const string& t)
-{
-    return ((FakeIndex*)c)->find(t);
-}
-static void fakeScan(void* c,const string& p,PostingListFn fn,void* fc)
-{
-    ((FakeIndex*)c)->scanPrefix(p,fn,fc);
+    return index.find(token)!=nullptr;
 }
 
-static WordIndex makeIndexView(FakeIndex* fake)
+static string postingsText(const BPlusTree& index,const string& token)
 {
-    WordIndex view;
-    view.context=fake;
-    view.addPostingFn=fakeAdd;
-    view.removePostingFn=fakeRemove;
-    view.findFn=fakeFind;
-    view.scanPrefixFn=fakeScan;
-    return view;
+    const DynArray<SearchPosting>* found=index.find(token);
+    if (found==nullptr)
+    {
+        return "-";
+    }
+    string out="";
+    const DynArray<SearchPosting>& list=*found;
+    for (int i=0; i<list.size(); i++)
+    {
+        if (i>0)
+        {
+            out+=" ";
+        }
+        out+="("+to_string(list.get(i).file)+","+to_string(list.get(i).line)+")";
+    }
+    return out;
 }
 
 struct FakeDoc
@@ -234,9 +72,6 @@ struct FakeDoc
     DynArray<string> texts;
     BloomFilter* head;
 };
-
-class FakeDocs;
-static SearchDocuments makeDocsView(FakeDocs* fake);
 
 class FakeDocs
 {
@@ -257,17 +92,10 @@ class FakeDocs
     }
 
     public:
-    SearchDocuments view;
-
     FakeDocs()
     {
-        view=makeDocsView(this);
     }
 
-    operator const SearchDocuments&() const
-    {
-        return view;
-    }
     ~FakeDocs()
     {
         for (int i=0; i<docs.size(); i++)
@@ -361,39 +189,6 @@ class FakeDocs
     }
 };
 
-static int fakeLiveCount(void* c)
-{
-    return ((FakeDocs*)c)->liveCount();
-}
-static int fakeLiveFileId(void* c,int i)
-{
-    return ((FakeDocs*)c)->liveFileId(i);
-}
-static const BloomFilter* fakeHeadFilter(void* c,int f)
-{
-    return ((FakeDocs*)c)->headFilter(f);
-}
-static string fakeName(void* c,int f)
-{
-    return ((FakeDocs*)c)->name(f);
-}
-static bool fakeWorkingLine(void* c,int f,int l,int& n,string& a,string& t)
-{
-    return ((FakeDocs*)c)->workingLine(f,l,n,a,t);
-}
-
-static SearchDocuments makeDocsView(FakeDocs* fake)
-{
-    SearchDocuments view;
-    view.context=fake;
-    view.liveCountFn=fakeLiveCount;
-    view.liveFileIdFn=fakeLiveFileId;
-    view.headFilterFn=fakeHeadFilter;
-    view.nameFn=fakeName;
-    view.workingLineFn=fakeWorkingLine;
-    return view;
-}
-
 static void addWorkingLine(FakeDoc& d,int at,int lineId,const string& author,const string& text)
 {
     d.lineIds.add(lineId);
@@ -458,7 +253,7 @@ static const char* MAPLE="Serve with maple syrup.";
 static const char* BERRIES="Top with berries.";
 static const char* WARM="Best served warm.";
 
-static void buildSpecState(FakeIndex& index,FakeDocs& docs)
+static void buildSpecState(BPlusTree& index,FakeDocs& docs)
 {
     FakeDoc& recipes=docs.add(1, "recipes.txt");
     FakeDoc& vegan=docs.add(2, "vegan.txt");
@@ -506,7 +301,7 @@ static void buildSpecState(FakeIndex& index,FakeDocs& docs)
     notes.head=n2;
 }
 
-static string captureSearch(const string& term,const WordIndex& index,const SearchDocuments& docs)
+static string captureSearch(const string& term,const BPlusTree& index,const FakeDocs& docs)
 {
     ostringstream out;
     streambuf* old=cout.rdbuf(out.rdbuf());
@@ -517,7 +312,7 @@ static string captureSearch(const string& term,const WordIndex& index,const Sear
 
 static void testSpecTranscript()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
 
@@ -535,52 +330,52 @@ static void testSpecTranscript()
 
 static void testFalsePositiveExplained()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     check(docs.headFilter(2)->mightContain("honey"), "vegan.txt filter passes honey (copied from c2)");
     check(!docs.headFilter(3)->mightContain("honey"), "notes.txt filter rejects honey");
-    check(index.postingsText("honey")=="(1,2)", "B+ tree has no honey posting for vegan.txt");
+    check(postingsText(index,"honey")=="(1,2)", "B+ tree has no honey posting for vegan.txt");
 }
 
 static void testEditUpdatesIndex()
 {
-    FakeIndex index;
+    BPlusTree index;
     indexInsertLine(index,1,2,HONEY);
     indexInsertLine(index,2,2,HONEY);
-    check(index.postingsText("honey")=="(1,2) (2,2)", "before c3: honey -> (F1,L2) (F2,L2)");
+    check(postingsText(index,"honey")=="(1,2) (2,2)", "before c3: honey -> (F1,L2) (F2,L2)");
 
     indexEditLine(index,2,2,HONEY,MAPLE);
-    check(index.postingsText("honey")=="(1,2)", "after: honey -> (F1,L2)");
-    check(index.postingsText("maple")=="(2,2)", "after: maple -> (F2,L2)");
-    check(index.postingsText("syrup")=="(2,2)", "after: syrup -> (F2,L2)");
-    check(index.postingsText("serve")=="(1,2) (2,2)", "serve is in both texts: unchanged");
-    check(index.postingsText("with")=="(1,2) (2,2)", "with is in both texts: unchanged");
+    check(postingsText(index,"honey")=="(1,2)", "after: honey -> (F1,L2)");
+    check(postingsText(index,"maple")=="(2,2)", "after: maple -> (F2,L2)");
+    check(postingsText(index,"syrup")=="(2,2)", "after: syrup -> (F2,L2)");
+    check(postingsText(index,"serve")=="(1,2) (2,2)", "serve is in both texts: unchanged");
+    check(postingsText(index,"with")=="(1,2) (2,2)", "with is in both texts: unchanged");
 }
 
 static void testDeleteUpdatesIndex()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     indexDeleteLine(index,2,4,BERRIES);
-    check(!index.hasKey("berries"), "berries key goes when its list empties");
-    check(!index.hasKey("top"), "top key goes when its list empties");
-    check(index.postingsText("with")=="(1,2) (2,2)", "with keeps its other postings");
+    check(!hasKey(index,"berries"), "berries key goes when its list empties");
+    check(!hasKey(index,"top"), "top key goes when its list empties");
+    check(postingsText(index,"with")=="(1,2) (2,2)", "with keeps its other postings");
 }
 
 static void testRepeatedWordInLine()
 {
-    FakeIndex index;
+    BPlusTree index;
     indexInsertLine(index,1,1, "Honey, honey, HONEY!");
-    check(index.postingsText("honey")=="(1,1)", "repeated word gives one posting");
+    check(postingsText(index,"honey")=="(1,1)", "repeated word gives one posting");
     indexDeleteLine(index,1,1, "Honey, honey, HONEY!");
-    check(!index.hasKey("honey"), "deleting the line removes it");
+    check(!hasKey(index,"honey"), "deleting the line removes it");
 }
 
 static void testSavedTextOnly()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
 
@@ -593,7 +388,7 @@ static void testSavedTextOnly()
 
 static void testWorkingLineNumberAndText()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
 
@@ -607,7 +402,7 @@ static void testWorkingLineNumberAndText()
 
 static void testStagedDeleteSkipped()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     removeWorkingLine(docs.doc(1),2);
@@ -617,7 +412,7 @@ static void testStagedDeleteSkipped()
 
 static void testBinnedDocumentsFiltered()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     docs.doc(1).live=false;
@@ -636,21 +431,21 @@ static void testBinnedDocumentsFiltered()
 
 static void testAllFiltersReject()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
-    index.lookups=0;
+    int before=index.lookupCount();
     checkText(captureSearch("zebra",index,docs), "no matches\n", "word nobody has");
-    check(index.lookups==0, "B+ tree is skipped when every filter rejects");
+    check(index.lookupCount()-before==0, "B+ tree is skipped when every filter rejects");
 
-    index.lookups=0;
+    before=index.lookupCount();
     captureSearch("honey",index,docs);
-    check(index.lookups==1, "one B+ tree lookup when a filter passes");
+    check(index.lookupCount()-before==1, "one B+ tree lookup when a filter passes");
 }
 
 static void testNoDocuments()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     checkText(captureSearch("honey",index,docs), "no matches\n", "no documents, word");
     checkText(captureSearch("h*",index,docs), "no matches\n", "no documents, prefix");
@@ -658,7 +453,7 @@ static void testNoDocuments()
 
 static void testPrefixMergesKeys()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     checkText(captureSearch("s*",index,docs),
@@ -677,7 +472,7 @@ static void testPrefixMergesKeys()
 
 static void testPrefixRemovesDuplicates()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     FakeDoc& d=docs.add(1, "a.txt");
     addWorkingLine(d,0,1, "alice", "Pan, pancake and pancakes.");
@@ -697,7 +492,7 @@ static void testPrefixRemovesDuplicates()
 
 static void testCaseIsIgnored()
 {
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     buildSpecState(index,docs);
     check(captureSearch("HONEY",index,docs)==captureSearch("honey",index,docs),
@@ -710,7 +505,7 @@ static void testTermParsing()
 {
     const char* bad[]={"", "*", "**", "pan**", "pa*n", "*pan", "hello!", "a-b", "can't", "x y"};
     int badCount=sizeof(bad)/sizeof(bad[0]);
-    FakeIndex index;
+    BPlusTree index;
     FakeDocs docs;
     for (int i=0; i<badCount; i++)
     {

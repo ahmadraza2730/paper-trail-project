@@ -31,7 +31,6 @@ private:
     bool step(const std::string& line);
     void checkCommand(const std::string& arg);
     void fuzzCommand(const std::string& rawSeed, const std::string& rawCount);
-    static bool streamAnswer(void* context, std::string& answer);
 
 public:
     Console();
