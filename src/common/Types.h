@@ -23,8 +23,10 @@ struct Op {
     OpType type = OP_INSERT;
     int lineId = 0;
 
-    // OP_INSERT only: the LineID of the line the new line goes right after,
-    // or 0 if the new line becomes line 1.
+    // OP_INSERT: the anchor, the LineID the new line goes right after
+    // (0 = the new line becomes line 1).
+    // OP_DELETE: prevLineID, the line directly above the deleted line at
+    // deletion time (0 if none). Undoing the delete re-inserts after it.
     int afterLineId = 0;
 
     // OP_INSERT and OP_EDIT: the line after the change.

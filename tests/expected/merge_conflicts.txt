@@ -27,13 +27,13 @@ root > recipes.txt $ save
 saved c4 (2 ops)
 root > recipes.txt $ merge vegan.txt into recipes.txt
 conflict on L1 (edit vs edit)
-   current : "Pancakes need eggs, flour and milk."
-   incoming: "Pancakes need flax and flour."
+  current : "Pancakes need eggs, flour and milk."
+  incoming: "Pancakes need flax and flour."
 choose keep or take (or abort): maybe
 choose keep, take or abort: take
 conflict on L3 (delete vs edit)
-   current : "Cook four minutes per side."
-   incoming: (deleted)
+  current : "Cook four minutes per side."
+  incoming: (deleted)
 choose keep or take (or abort): keep
 merged vegan.txt into recipes.txt as c5: 1 applied, 0 skipped, 1 kept, 0 noted
 root > recipes.txt $ show

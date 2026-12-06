@@ -1,0 +1,18 @@
+# Merge (spec 5.6): Example C with take. L2 comes back after L1, then L4 goes after L2.
+new recipes.txt
+open recipes.txt
+as alice add "Pancakes need eggs and flour."
+as bob add "Serve with honey."
+as alice add "Cook five minutes per side."
+save
+fork recipes.txt vegan.txt
+open vegan.txt
+as carol edit 2 "Serve with maple syrup."
+as carol insert 3 "Add vanilla."
+save
+open recipes.txt
+as alice delete 2
+save
+merge vegan.txt into recipes.txt
+take
+show

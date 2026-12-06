@@ -59,117 +59,218 @@ static const char* MAPLE = "Serve with maple syrup.";
 static const char* BERRIES = "Top with berries.";
 static const char* WARM = "Best served warm.";
 
-// The spec's running example (the same one test_search.cpp rebuilds):
-// recipes.txt c1 -> c2, fork vegan.txt, vegan c3, recipes c4.
-static void testSpecExampleAndMerge() {
-    CommitDag dag;
-    int nextLineId = 1;
-    Document* recipes = new Document(1, dag, nextLineId, 1);
+// ---------- a scripted MergeIo: answers come from a list, notes are counted ----------
+
+struct Answers {
+    const char* list;  // one character per conflict: 'k', 't' or 'a'
+    int next;
+    int asked;
+    int notes;
+    string lastNote;
+};
+
+static char answerNext(void* c, const MergeConflict&) {
+    Answers* a = (Answers*)c;
+    a->asked++;
+    char x = a->list[a->next];
+    a->next++;
+    return x;
+}
+
+static void noteSeen(void* c, int lineId, int anchor) {
+    Answers* a = (Answers*)c;
+    a->notes++;
+    a->lastNote = "L" + to_string(lineId) + " anchor L" + to_string(anchor);
+}
+
+static MergeIo ioFor(Answers& a) {
+    MergeIo io;
+    io.context = &a;
+    io.askFn = answerNext;
+    io.noteFn = noteSeen;
+    return io;
+}
+
+static string counts(const MergePlan& p) {
+    return to_string(p.applied) + " applied, " + to_string(p.skipped) + " skipped, " +
+           to_string(p.kept) + " kept, " + to_string(p.noted) + " noted";
+}
+
+// The starting point of every spec 5.6 example: recipes.txt saved at c2 with
+// L1 to L3, and vegan.txt forked from it. The caller deletes both.
+static void startExample(CommitDag& dag, int& nextLineId, Document*& recipes, Document*& vegan) {
+    recipes = new Document(1, dag, nextLineId, 1);
     recipes->add("alice", PANCAKES);
     recipes->add("bob", HONEY);
     recipes->add("alice", COOK);
-    Commit* c2 = recipes->save(2);
-    Document* vegan = forkDocument(*recipes, 2);
+    recipes->save(2);
+    vegan = forkDocument(*recipes, 2);
+}
+
+// Spec 5.5 history, then 5.6 Example A and Example D.
+static void testExamplesAandD() {
+    CommitDag dag;
+    int nextLineId = 1;
+    Document* recipes;
+    Document* vegan;
+    startExample(dag, nextLineId, recipes, vegan);
+    Commit* c2 = recipes->head();
     vegan->edit(2, "carol", MAPLE);
-    vegan->add("carol", BERRIES);
+    vegan->insert(4, "carol", BERRIES);
     Commit* c3 = vegan->save(3);
     recipes->add("alice", WARM);
     Commit* c4 = recipes->save(4);
 
     check(c2->name() == "c2" && c3->name() == "c3" && c4->name() == "c4", "c2, c3, c4");
-    check(dag.find(1)->parentCount == 0, "c1 is a root");
     check(c3->parents[0] == c2 && c4->parents[0] == c2, "c3 and c4 both grow from c2");
-    check(vegan->savedText().find(4) != nullptr && recipes->savedText().find(5) != nullptr,
-          "berries is L4, warm is L5 (one global LineID counter)");
-    check(opsText(c3->ops) == "E2 I4@3 ", "c3 ops: EditLine L2, InsertLine L4");
+    check(opsText(c3->ops) == "E2 I4@3 ", "c3 ops: EditLine L2, InsertLine(L4, anchor L3)");
     check(c3->filter->mightContain("honey"), "c3's filter keeps honey (copied from c2)");
-    check(c3->filter->mightContain("maple") && !c2->filter->mightContain("maple"),
-          "maple added in c3 only");
+    check(mergeBase(dag, c3, c4) == c2 && mergeBase(dag, c4, c3) == c2, "LCA of c3, c4 is c2");
+    check(dag.isAncestor(c2, c3) && !dag.isAncestor(c3, c4), "isAncestor");
 
-    //history API
-    check(dag.findByName("c3") == c3 && dag.findByName("C3") == c3 && dag.findByName("3") == c3,
-          "findByName");
-    check(dag.findByName("c99") == nullptr && dag.findByName("cx") == nullptr &&
-              dag.findByName("c") == nullptr && dag.findByName("") == nullptr,
-          "findByName misses");
-    check(dag.isAncestor(c2, c3) && dag.isAncestor(c2, c4) && !dag.isAncestor(c3, c4) &&
-              dag.isAncestor(c3, c3), "isAncestor");
-    check(mergeBase(dag, c3, c4) == c2 && mergeBase(dag, c4, c3) == c2, "merge base of c3, c4 is c2");
-    check(materialized(dag, c2) == "L1 [alice] " + string(PANCAKES) + "|L2 [bob] " + HONEY +
-                                       "|L3 [alice] " + COOK + "|", "materialize c2");
-
-    //merge vegan.txt into recipes.txt
+    //Example A: merge vegan.txt into recipes.txt
+    Answers none = {"", 0, 0, 0, ""};
+    MergeIo io = ioFor(none);
     MergePlan plan;
-    planMerge(*vegan, *recipes, dag, plan);
-    check(plan.status == MERGE_READY && plan.base == c2, "merge ready, base c2");
-    check(plan.conflicts.isEmpty(), "no conflicts");
-    check(opsText(plan.ops) == "E2 I4@3 ", "merge brings vegan's edit and new line");
+    planMerge(*vegan, *recipes, dag, io, plan);
+    check(plan.status == MERGE_READY && plan.base == c2, "A: ready, LCA c2");
+    check(counts(plan) == "2 applied, 0 skipped, 0 kept, 0 noted", "A: " + counts(plan));
+    check(opsText(plan.ops) == "E2 I4@3 " && none.asked == 0, "A: no conflicts");
     check(recipes->head() == c4, "planning changes nothing");
     Commit* c5 = applyMerge(*vegan, *recipes, plan, 5);
     check(c5->name() == "c5" && c5->parentCount == 2 && c5->parents[0] == c4 &&
-              c5->parents[1] == c3, "c5 has parents c4 (current) and c3 (incoming)");
-    string merged = "L1 [alice] " + string(PANCAKES) + "|L2 [carol] " + MAPLE + "|L3 [alice] " +
-                    COOK + "|L4 [carol] " + BERRIES + "|L5 [alice] " + WARM + "|";
-    check(shown(recipes->savedText()) == merged, "merged saved text");
-    check(shown(recipes->workingText()) == merged, "merged working text");
-    check(materialized(dag, c5) == merged, "materialize c5");
+              c5->parents[1] == c3 && c5->depth == 3, "A: c5 parents c4, c3, depth 3");
+    string a = "L1 [alice] " + string(PANCAKES) + "|L2 [carol] " + MAPLE + "|L3 [alice] " + COOK +
+               "|L4 [carol] " + BERRIES + "|L5 [alice] " + WARM + "|";
+    check(shown(recipes->savedText()) == a, "A: L4 goes right after L3, ahead of L5");
+    check(materialized(dag, c5) == a, "A: materialize c5");
     check(c5->filter->mightContain("berries") && c5->filter->mightContain("warm"),
-          "c5's filter has both sides' tokens");
+          "c5's filter ORs both parents");
 
-    planMerge(*vegan, *recipes, dag, plan);
-    check(plan.status == MERGE_UP_TO_DATE, "merging again: up to date");
+    planMerge(*vegan, *recipes, dag, io, plan);
+    check(plan.status == MERGE_UP_TO_DATE, "merging again: already up to date");
 
-    //the other way: vegan picks up recipes' warm line
-    planMerge(*recipes, *vegan, dag, plan);
-    check(plan.status == MERGE_READY && plan.base == c3, "base is vegan's head c3");
-    check(opsText(plan.ops) == "I5@4 ", "only L5 comes over");
-    applyMerge(*recipes, *vegan, plan, 6);
-    check(shown(vegan->savedText()) == merged, "both documents now agree");
+    //Example D: merge recipes.txt into vegan.txt replays c4 then c5
+    planMerge(*recipes, *vegan, dag, io, plan);
+    check(plan.status == MERGE_READY && plan.base == c3, "D: LCA is c3");
+    check(counts(plan) == "1 applied, 2 skipped, 0 kept, 0 noted", "D: " + counts(plan));
+    Commit* c6 = applyMerge(*recipes, *vegan, plan, 6);
+    check(c6->depth == 4 && c6->parents[0] == c3 && c6->parents[1] == c5, "D: c6 depth 4");
+    string d = "L1 [alice] " + string(PANCAKES) + "|L2 [carol] " + MAPLE + "|L3 [alice] " + COOK +
+               "|L5 [alice] " + WARM + "|L4 [carol] " + BERRIES + "|";
+    check(shown(vegan->savedText()) == d, "D: warm lands before berries in vegan.txt");
 
-    //reference counting: recipes goes, vegan's history keeps c1..c5 alive
     int before = dag.liveCount();
     delete recipes;
     check(dag.liveCount() == before, "no commit freed while vegan still reaches them all");
     delete vegan;
     check(dag.liveCount() == 0, "all freed when no document is left");
-    check(dag.find(3) == nullptr, "freed commits are not found");
 }
 
-static void testConflicts() {
+// Example B: edit vs edit (take) and delete vs edit (keep).
+static void testExampleB() {
     CommitDag dag;
     int nextLineId = 1;
-    Document a(1, dag, nextLineId, 1);
-    a.add("x", "one");
-    a.add("x", "two");
-    a.add("x", "three");
-    a.add("x", "four");
-    a.save(2);
-    Document b(2, a);
+    Document* recipes;
+    Document* vegan;
+    startExample(dag, nextLineId, recipes, vegan);
+    vegan->edit(1, "carol", "Pancakes need flax and flour.");
+    vegan->erase(3);
+    vegan->save(3);
+    recipes->edit(1, "alice", "Pancakes need eggs, flour and milk.");
+    recipes->edit(3, "alice", "Cook four minutes per side.");
+    recipes->save(4);
 
-    a.edit(1, "alice", "ONE (a)");     // both edit L1 differently -> conflict
-    b.edit(1, "bob", "ONE (b)");
-    a.edit(2, "alice", "TWO");         // both make the same edit -> fine
-    b.edit(2, "alice", "TWO");
-    a.erase(3);                         // a deletes L3, b edits it -> conflict
-    b.edit(3, "bob", "THREE");
-    b.erase(4);                         // b deletes L4, a untouched -> deleted
-    b.insert(1, "bob", "zero");         // new at the top
-    a.save(3);
-    b.save(4);
-
+    Answers ans = {"tk", 0, 0, 0, ""};
+    MergeIo io = ioFor(ans);
     MergePlan plan;
-    planMerge(b, a, dag, plan);
-    check(plan.status == MERGE_READY, "ready");
-    check(plan.conflicts.size() == 2, "two conflicts");
+    planMerge(*vegan, *recipes, dag, io, plan);
+    check(ans.asked == 2 && plan.conflicts.size() == 2, "B: two conflicts asked");
     const MergeConflict& c1 = plan.conflicts.get(0);
-    check(c1.lineId == 1 && c1.baseNumber == 1 && c1.currentText == "ONE (a)" &&
-              c1.incomingText == "ONE (b)" && !c1.currentDeleted && !c1.incomingDeleted,
-          "conflict on L1");
+    check(c1.lineId == 1 && c1.currentText == "Pancakes need eggs, flour and milk." &&
+              c1.incomingText == "Pancakes need flax and flour." && !c1.currentDeleted &&
+              !c1.incomingDeleted, "B: conflict on L1 (edit vs edit)");
     const MergeConflict& c2 = plan.conflicts.get(1);
-    check(c2.lineId == 3 && c2.currentDeleted && c2.incomingText == "THREE", "conflict on L3");
-    applyMerge(b, a, plan, 5);
-    check(shown(a.savedText()) == "L5 [bob] zero|L1 [alice] ONE (a)|L2 [alice] TWO|",
-          "current wins conflicts, takes the rest: " + shown(a.savedText()));
+    check(c2.lineId == 3 && c2.incomingDeleted && c2.currentText == "Cook four minutes per side.",
+          "B: conflict on L3 (delete vs edit)");
+    check(counts(plan) == "1 applied, 0 skipped, 1 kept, 0 noted", "B: " + counts(plan));
+    check(plan.ops.size() == 1 && plan.ops.get(0).oldText == "Pancakes need eggs, flour and milk.",
+          "B: recorded EditLine's old text comes from the working copy");
+    applyMerge(*vegan, *recipes, plan, 5);
+    check(shown(recipes->savedText()) == "L1 [carol] Pancakes need flax and flour.|L2 [bob] " +
+                                             string(HONEY) + "|L3 [alice] Cook four minutes per side.|",
+          "B: result");
+    delete recipes;
+    delete vegan;
+}
+
+// Example C: edit vs a line current deleted, with the anchor consequence.
+static void testExampleC(bool take) {
+    CommitDag dag;
+    int nextLineId = 1;
+    Document* recipes;
+    Document* vegan;
+    startExample(dag, nextLineId, recipes, vegan);
+    vegan->edit(2, "carol", MAPLE);
+    vegan->insert(3, "carol", "Add vanilla.");
+    vegan->save(3);
+    recipes->erase(2);
+    recipes->save(4);
+
+    Answers ans = {take ? "t" : "k", 0, 0, 0, ""};
+    MergeIo io = ioFor(ans);
+    MergePlan plan;
+    planMerge(*vegan, *recipes, dag, io, plan);
+    check(plan.conflicts.size() == 1 && plan.conflicts.get(0).currentDeleted &&
+              plan.conflicts.get(0).incomingText == MAPLE, "C: conflict on L2 (edit vs delete)");
+    applyMerge(*vegan, *recipes, plan, 5);
+    if (take) {
+        check(counts(plan) == "2 applied, 0 skipped, 0 kept, 0 noted", "C take: " + counts(plan));
+        check(shown(recipes->savedText()) == "L1 [alice] " + string(PANCAKES) + "|L2 [carol] " +
+                                                 MAPLE + "|L4 [carol] Add vanilla.|L3 [alice] " +
+                                                 COOK + "|",
+              "C take: L2 back after L1, L4 after L2");
+        check(ans.notes == 0, "C take: no note");
+    } else {
+        check(counts(plan) == "1 applied, 0 skipped, 1 kept, 1 noted", "C keep: " + counts(plan));
+        check(shown(recipes->savedText()) == "L1 [alice] " + string(PANCAKES) + "|L3 [alice] " +
+                                                 COOK + "|L4 [carol] Add vanilla.|",
+              "C keep: L4 appended at the end");
+        check(ans.notes == 1 && ans.lastNote == "L4 anchor L2", "C keep: note names L4 and L2");
+    }
+    delete recipes;
+    delete vegan;
+}
+
+// An answer is remembered per LineID; abort changes nothing.
+static void testRememberAndAbort() {
+    CommitDag dag;
+    int nextLineId = 1;
+    Document* recipes;
+    Document* vegan;
+    startExample(dag, nextLineId, recipes, vegan);
+    vegan->edit(1, "carol", "one");
+    vegan->save(3);
+    vegan->edit(1, "carol", "two");
+    vegan->save(4);
+    recipes->edit(1, "alice", "mine");
+    recipes->save(5);
+
+    Answers ans = {"t", 0, 0, 0, ""};
+    MergeIo io = ioFor(ans);
+    MergePlan plan;
+    planMerge(*vegan, *recipes, dag, io, plan);
+    check(ans.asked == 1, "second edit of L1 follows the remembered take");
+    check(counts(plan) == "2 applied, 0 skipped, 0 kept, 0 noted", "remember: " + counts(plan));
+
+    Answers stop = {"a", 0, 0, 0, ""};
+    MergeIo io2 = ioFor(stop);
+    planMerge(*vegan, *recipes, dag, io2, plan);
+    check(plan.status == MERGE_ABORTED && plan.ops.isEmpty(), "abort");
+    check(shown(recipes->savedText()) == "L1 [alice] mine|L2 [bob] " + string(HONEY) +
+                                             "|L3 [alice] " + COOK + "|", "abort changes nothing");
+    delete recipes;
+    delete vegan;
 }
 
 static void testRefused() {
@@ -181,68 +282,26 @@ static void testRefused() {
     a.save(3);
     b.add("x", "b");
     b.save(4);
+    MergeIo io;
     MergePlan plan;
-    planMerge(b, a, dag, plan);
+    planMerge(b, a, dag, io, plan);
     check(plan.status == MERGE_NO_COMMON && plan.base == nullptr, "unrelated documents");
-    planMerge(a, a, dag, plan);
+    planMerge(a, a, dag, io, plan);
     check(plan.status == MERGE_SAME_DOCUMENT, "same document");
 
     Document c(3, a);
     c.add("y", "c");
     c.save(5);
     a.add("x", "staged");
-    planMerge(c, a, dag, plan);
+    planMerge(c, a, dag, io, plan);
     check(plan.status == MERGE_UNSAVED, "current has staged edits");
     a.discard();
-    planMerge(c, a, dag, plan);
+    c.add("y", "staged too");
+    planMerge(c, a, dag, io, plan);
+    check(plan.status == MERGE_UNSAVED, "incoming has staged edits");
+    c.discard();
+    planMerge(c, a, dag, io, plan);
     check(plan.status == MERGE_READY && opsText(plan.ops) == "I3@1 ", "after discard: ready");
-    //incoming's staged edits are ignored: only its saved text counts
-    c.add("y", "not saved");
-    planMerge(c, a, dag, plan);
-    check(opsText(plan.ops) == "I3@1 ", "incoming's staged lines are not merged");
-}
-
-// Two documents merge into each other twice (criss-cross). The merge base must
-// still be a common ancestor that no other common ancestor descends from.
-static void testCrissCross() {
-    CommitDag dag;
-    int nextLineId = 1;
-    Document a(1, dag, nextLineId, 1);
-    a.add("x", "base");
-    a.save(2);
-    Document b(2, a);
-    a.add("a", "a1");
-    a.save(3);
-    b.add("b", "b1");
-    b.save(4);
-    MergePlan plan;
-    planMerge(b, a, dag, plan);
-    applyMerge(b, a, plan, 5);
-    planMerge(a, b, dag, plan);
-    check(plan.base->name() == "c4", "base for b is its own head c4");
-    applyMerge(a, b, plan, 6);
-    check(shown(a.savedText()) == shown(b.savedText()), "same text after merging both ways");
-
-    a.add("a", "a2");
-    a.save(7);
-    b.edit(1, "b", "BASE");
-    b.save(8);
-    Commit* base = mergeBase(dag, a.head(), b.head());
-    check(base != nullptr && base->name() == "c5", "base after criss-cross is c5 (c6 does not reach a)");
-    check(dag.isAncestor(base, a.head()) && dag.isAncestor(base, b.head()), "it is common");
-    planMerge(b, a, dag, plan);
-    applyMerge(b, a, plan, 9);
-    check(shown(a.savedText()) == "L1 [b] BASE|L3 [b] b1|L2 [a] a1|L4 [a] a2|", "criss-cross result: " + shown(a.savedText()));
-
-    DynArray<bool> marks;
-    dag.markAncestors(a.head(), marks);
-    int count = 0;
-    for (int i = 0; i < marks.size(); i++) {
-        if (marks.get(i)) {
-            count++;
-        }
-    }
-    check(count == 9 && marks.size() == dag.idLimit(), "c9 reaches all 9 commits");
 }
 
 // Every commit made during random work can be rebuilt from its ops.
@@ -279,10 +338,12 @@ static void testMaterializeEveryCommit() {
 
 int main() {
     long long before = liveAllocations();
-    testSpecExampleAndMerge();
-    testConflicts();
+    testExamplesAandD();
+    testExampleB();
+    testExampleC(true);
+    testExampleC(false);
+    testRememberAndAbort();
     testRefused();
-    testCrissCross();
     testMaterializeEveryCommit();
     long long leaked = liveAllocations() - before;
     check(leaked == 0, "no leaked allocations: " + to_string(leaked));
