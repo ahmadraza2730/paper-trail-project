@@ -2,14 +2,12 @@
 
 #include <string>
 
-enum OpType {
-    OP_INSERT = 0,
-    OP_DELETE = 1,
-    OP_EDIT = 2
-};
+const int OP_INSERT = 0;
+const int OP_DELETE = 1;
+const int OP_EDIT = 2;
 
 struct Op {
-    OpType type = OP_INSERT;
+    int type = OP_INSERT;
     int lineId = 0;
 
     int afterLineId = 0;
