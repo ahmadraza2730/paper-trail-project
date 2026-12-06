@@ -1,6 +1,3 @@
-// Unit tests for the commit DAG (commits, parents, filters, reference
-// counting, materialize, ancestors) and for fork and merge.
-// Run with `make unit`.
 
 #include "history/CommitDag.h"
 #include "history/Merge.h"
@@ -59,10 +56,8 @@ static const char* MAPLE = "Serve with maple syrup.";
 static const char* BERRIES = "Top with berries.";
 static const char* WARM = "Best served warm.";
 
-// ---------- a scripted MergeIo: answers come from a list, notes are counted ----------
-
 struct Answers {
-    const char* list;  // one character per conflict: 'k', 't' or 'a'
+    const char* list;
     int next;
     int asked;
     int notes;
@@ -96,8 +91,6 @@ static string counts(const MergePlan& p) {
            to_string(p.kept) + " kept, " + to_string(p.noted) + " noted";
 }
 
-// The starting point of every spec 5.6 example: recipes.txt saved at c2 with
-// L1 to L3, and vegan.txt forked from it. The caller deletes both.
 static void startExample(CommitDag& dag, int& nextLineId, Document*& recipes, Document*& vegan) {
     recipes = new Document(1, dag, nextLineId, 1);
     recipes->add("alice", PANCAKES);
@@ -107,7 +100,6 @@ static void startExample(CommitDag& dag, int& nextLineId, Document*& recipes, Do
     vegan = forkDocument(*recipes, 2);
 }
 
-// Spec 5.5 history, then 5.6 Example A and Example D.
 static void testExamplesAandD() {
     CommitDag dag;
     int nextLineId = 1;
@@ -128,7 +120,6 @@ static void testExamplesAandD() {
     check(mergeBase(dag, c3, c4) == c2 && mergeBase(dag, c4, c3) == c2, "LCA of c3, c4 is c2");
     check(dag.isAncestor(c2, c3) && !dag.isAncestor(c3, c4), "isAncestor");
 
-    //Example A: merge vegan.txt into recipes.txt
     Answers none = {"", 0, 0, 0, ""};
     MergeIo io = ioFor(none);
     MergePlan plan;
@@ -150,7 +141,6 @@ static void testExamplesAandD() {
     planMerge(*vegan, *recipes, dag, io, plan);
     check(plan.status == MERGE_UP_TO_DATE, "merging again: already up to date");
 
-    //Example D: merge recipes.txt into vegan.txt replays c4 then c5
     planMerge(*recipes, *vegan, dag, io, plan);
     check(plan.status == MERGE_READY && plan.base == c3, "D: LCA is c3");
     check(counts(plan) == "1 applied, 2 skipped, 0 kept, 0 noted", "D: " + counts(plan));
@@ -167,7 +157,6 @@ static void testExamplesAandD() {
     check(dag.liveCount() == 0, "all freed when no document is left");
 }
 
-// Example B: edit vs edit (take) and delete vs edit (keep).
 static void testExampleB() {
     CommitDag dag;
     int nextLineId = 1;
@@ -204,7 +193,6 @@ static void testExampleB() {
     delete vegan;
 }
 
-// Example C: edit vs a line current deleted, with the anchor consequence.
 static void testExampleC(bool take) {
     CommitDag dag;
     int nextLineId = 1;
@@ -242,7 +230,6 @@ static void testExampleC(bool take) {
     delete vegan;
 }
 
-// An answer is remembered per LineID; abort changes nothing.
 static void testRememberAndAbort() {
     CommitDag dag;
     int nextLineId = 1;
@@ -304,14 +291,13 @@ static void testRefused() {
     check(plan.status == MERGE_READY && opsText(plan.ops) == "I3@1 ", "after discard: ready");
 }
 
-// Every commit made during random work can be rebuilt from its ops.
 static void testMaterializeEveryCommit() {
     CommitDag dag;
     int nextLineId = 1;
     Document a(1, dag, nextLineId, 1);
-    DynArray<string> snapshots;  // snapshots.get(id) = text when commit id was made
+    DynArray<string> snapshots;
     snapshots.add("");
-    snapshots.add("");  // c1 is empty
+    snapshots.add("");
     unsigned int seed = 7;
     for (int step = 0; step < 300; step++) {
         seed = seed * 1103515245u + 12345u;

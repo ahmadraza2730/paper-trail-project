@@ -18,7 +18,6 @@ DocText& DocText::operator=(const DocText& other) {
     return *this;
 }
 
-//the tree was copied node by node, so every pointer in the map is new
 void DocText::rebuildIndex() {
     index = HashMap<int, AvlNode*>();
     int n = tree.lineCount();
@@ -75,7 +74,6 @@ AvlNode* DocText::insertAt(int n, int lineId, const string& author, const string
     if (n < 1 || n > tree.lineCount() + 1 || index.contains(lineId)) {
         return nullptr;
     }
-    //the new line goes right after the current line n-1
     AvlNode* anchor = nullptr;
     if (n > 1) {
         anchor = tree.select(n - 1);
@@ -130,7 +128,6 @@ int DocText::byteSize() {
 }
 
 void diffTexts(DocText& from, DocText& to, DynArray<Op>& ops) {
-    //(1) lines of `from` that are gone from `to`
     int fromCount = from.lineCount();
     for (int k = 1; k <= fromCount; k++) {
         AvlNode* old = from.at(k);
@@ -143,8 +140,6 @@ void diffTexts(DocText& from, DocText& to, DynArray<Op>& ops) {
             ops.add(op);
         }
     }
-    //(2) walk `to` in order: new lines are inserts after the previous line,
-    //lines whose author or text changed are edits
     int previous = 0;
     int toCount = to.lineCount();
     for (int k = 1; k <= toCount; k++) {
@@ -172,8 +167,6 @@ void diffTexts(DocText& from, DocText& to, DynArray<Op>& ops) {
     }
 }
 
-// ---------- invariant checker ----------
-
 bool DocText::validate(string& name, string& detail) {
     int badLine = 0;
     int value = 0;
@@ -193,7 +186,6 @@ bool DocText::validate(string& name, string& detail) {
         }
         return false;
     }
-    //every tree line is in the map, pointing at that very node ...
     int n = tree.lineCount();
     for (int k = 1; k <= n; k++) {
         AvlNode* node = tree.select(k);
@@ -203,7 +195,6 @@ bool DocText::validate(string& name, string& detail) {
             return false;
         }
     }
-    //... and the map has nothing else
     if (index.size() != n) {
         name = "lineid-map";
         detail = "map has " + to_string(index.size()) + " lines, tree has " + to_string(n);

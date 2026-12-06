@@ -17,7 +17,6 @@ Commit* mergeBase(const CommitDag& dag, Commit* a, Commit* b) {
     for (int id = 1; id < dag.idLimit(); id++) {
         if (fromA.get(id) && fromB.get(id)) {
             Commit* c = dag.find(id);
-            //ids go up, so on equal depth the first one found (lowest id) stays
             if (best == nullptr || c->depth > best->depth) {
                 best = c;
             }
@@ -27,19 +26,16 @@ Commit* mergeBase(const CommitDag& dag, Commit* a, Commit* b) {
 }
 
 namespace {
-
-// What current's own branch did to a line (the touched set).
 struct Touch {
     bool edited = false;
     bool deleted = false;
-    int prevLineId = 0;  // prevLineID of current's DeleteLine
+    int prevLineId = 0;
 };
 
-// The replay state: the working copy plus the counters.
 struct Replay {
     DocText work;
     HashMap<int, Touch> touched;
-    HashMap<int, char> remembered;  // LineID -> 'k' or 't'
+    HashMap<int, char> remembered;
     MergeIo* io;
     MergePlan* plan;
     bool aborted = false;
@@ -52,8 +48,6 @@ int lastLineId(DocText& text) {
     return text.at(text.lineCount())->lineId;
 }
 
-// The three ways an op changes the working copy. Each records the op it
-// really applied, with the old text taken from the working copy.
 void doInsert(Replay& r, int lineId, int anchor, const string& author, const string& text) {
     Op op;
     op.type = OP_INSERT;
@@ -94,8 +88,6 @@ void doEdit(Replay& r, int lineId, const string& author, const string& text) {
     r.plan->applied++;
 }
 
-// A conflict on op. Uses the remembered answer for this LineID if there is
-// one, otherwise asks. Then keeps current's version or takes incoming's.
 void conflict(Replay& r, const Op& op) {
     char answer;
     if (r.remembered.contains(op.lineId)) {
@@ -127,14 +119,11 @@ void conflict(Replay& r, const Op& op) {
         r.plan->kept++;
         return;
     }
-    //take the incoming version
     if (op.type == OP_DELETE) {
         doDelete(r, op.lineId);
     } else if (r.work.find(op.lineId) != nullptr) {
         doEdit(r, op.lineId, op.author, op.text);
     } else {
-        //edit vs delete: re-insert after current's DeleteLine's prevLineID,
-        //or at the end if that line is gone too
         int anchor = r.touched.get(op.lineId).prevLineId;
         if (anchor != 0 && r.work.find(anchor) == nullptr) {
             anchor = lastLineId(r.work);
@@ -150,16 +139,14 @@ bool touchedHow(Replay& r, int lineId, bool deleted) {
     return deleted ? r.touched.get(lineId).deleted : r.touched.get(lineId).edited;
 }
 
-// One incoming op, following the table in spec 5.6.
 void replayOp(Replay& r, const Op& op) {
     AvlNode* line = r.work.find(op.lineId);
     if (op.type == OP_INSERT) {
         if (line != nullptr) {
-            r.plan->skipped++;                       //the line already exists
+            r.plan->skipped++;
         } else if (op.afterLineId == 0 || r.work.find(op.afterLineId) != nullptr) {
             doInsert(r, op.lineId, op.afterLineId, op.author, op.text);
         } else {
-            //the anchor was deleted on current: append and add a note
             doInsert(r, op.lineId, lastLineId(r.work), op.author, op.text);
             r.plan->noted++;
             if (r.io->noteFn != nullptr) {
@@ -168,30 +155,30 @@ void replayOp(Replay& r, const Op& op) {
         }
     } else if (op.type == OP_DELETE) {
         if (line == nullptr) {
-            r.plan->skipped++;                       //already missing
+            r.plan->skipped++;
         } else if (touchedHow(r, op.lineId, false)) {
-            conflict(r, op);                         //current edited it
+            conflict(r, op);
         } else {
             doDelete(r, op.lineId);
         }
     } else {
         if (line == nullptr) {
             if (touchedHow(r, op.lineId, true)) {
-                conflict(r, op);                     //current deleted it
+                conflict(r, op);
             } else {
                 r.plan->skipped++;
             }
         } else if (line->text == op.text) {
-            r.plan->skipped++;                       //already says this
+            r.plan->skipped++;
         } else if (touchedHow(r, op.lineId, false)) {
-            conflict(r, op);                         //both edited it
+            conflict(r, op);
         } else {
             doEdit(r, op.lineId, op.author, op.text);
         }
     }
 }
 
-}  // namespace
+}
 
 void planMerge(Document& incoming, Document& current, CommitDag& dag, MergeIo& io,
                MergePlan& plan) {
@@ -205,7 +192,6 @@ void planMerge(Document& incoming, Document& current, CommitDag& dag, MergeIo& i
         return;
     }
 
-    //(1) up to date / LCA
     Commit* target = current.head();
     Commit* source = incoming.head();
     DynArray<bool> targetMarks;
@@ -222,13 +208,11 @@ void planMerge(Document& incoming, Document& current, CommitDag& dag, MergeIo& i
         return;
     }
 
-    //(2) incoming commits, pushed so they pop oldest-first
     Stack<Commit*> incomingCommits;
     for (Commit* c = source; c != nullptr && !targetMarks.get(c->id); c = c->parents[0]) {
         incomingCommits.push(c);
     }
 
-    //(3) the touched set of current's branch
     Replay r;
     r.io = &io;
     r.plan = &plan;
@@ -252,7 +236,6 @@ void planMerge(Document& incoming, Document& current, CommitDag& dag, MergeIo& i
         }
     }
 
-    //(4) replay every incoming op on a working copy of current's text
     r.work = current.savedText();
     while (!incomingCommits.isEmpty() && !r.aborted) {
         Commit* c = incomingCommits.pop();
