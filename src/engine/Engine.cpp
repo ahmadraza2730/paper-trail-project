@@ -2,8 +2,8 @@
 #include "filters/Similarity.h"
 #include "foundation/Stack.h"
 #include "history/Merge.h"
-#include "testing/Checker.h"
-#include "testing/Fuzzer.h"
+#include "verify/Checker.h"
+#include "verify/Fuzzer.h"
 #include <iostream>
 
 using namespace std;

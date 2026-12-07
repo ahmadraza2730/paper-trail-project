@@ -24,7 +24,7 @@ Each person works inside their own folders. Files marked **shared** need a heads
 | `src/explorer/` | Hassaan | Folders, files, `ls`, stars, `props`, recycle bin |
 | `src/filters/BloomFilter.*`, `Blocklist.*` | Hassaan | Bloom filters, `fptest`, blocklist |
 | `src/filters/Similarity.*` | Ahmad | `similar` |
-| `src/testing/` | Ahmad (framework) + everyone (own checks) | Invariant checker, fuzzer |
+| `src/verify/` | Ahmad (framework) + everyone (own checks) | Invariant checker, fuzzer |
 | `src/main.cpp` | Hassaan | Entry point |
 | `src/document/` | Huzaima | AVL tree, document, edits, staging, save, discard |
 | `src/history/CommitDag.*` | Huzaima | Commits, DAG, reference counting |

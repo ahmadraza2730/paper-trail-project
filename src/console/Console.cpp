@@ -1,7 +1,7 @@
 #include "console/Console.h"
 #include "filters/BloomFilter.h"
-#include "testing/Checker.h"
-#include "testing/Fuzzer.h"
+#include "verify/Checker.h"
+#include "verify/Fuzzer.h"
 #include <iostream>
 #include <fstream>
 #include <cstdlib>
