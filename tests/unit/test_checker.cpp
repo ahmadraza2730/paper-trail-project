@@ -1,5 +1,5 @@
-#include "testing/Checker.h"
-#include "testing/Fuzzer.h"
+#include "verify/Checker.h"
+#include "verify/Fuzzer.h"
 #include "document/Document.h"
 #include "history/Merge.h"
 #include "search/Search.h"

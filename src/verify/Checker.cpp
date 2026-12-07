@@ -1,4 +1,4 @@
-#include "testing/Checker.h"
+#include "verify/Checker.h"
 #include "foundation/Tokenizer.h"
 
 using namespace std;
